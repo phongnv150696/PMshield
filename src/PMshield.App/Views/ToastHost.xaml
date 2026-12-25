@@ -1,0 +1,6 @@
+<UserControl x:Class="PMshield.App.Views.ToastHost"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False">
+    <StackPanel x:Name="ToastPanel" Orientation="Vertical" MaxWidth="360" />
+</UserControl>

@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PMshield</AssemblyName>
+    <RootNamespace>PMshield.App</RootNamespace>
+    <ApplicationIcon>Assets\pmshield.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>PMshield</Product>
+    <AssemblyTitle>PMshield</AssemblyTitle>
+    <Description>PMshield - Bảo vệ dữ liệu và khôi phục tệp (bản .NET)</Description>
+    <Version>0.5.0</Version>
+    <FileVersion>0.5.0.0</FileVersion>
+    <InformationalVersion>0.5.0-preview</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\pmshield.ico" />
+    <Resource Include="Assets\lgo.png" />
+    <EmbeddedResource Include="Assets\license-public.pem" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Script nghiệp vụ dùng chung với bản Electron, chép ra thư mục Backend cạnh exe. -->
+    <Content Include="..\..\backend\cleaner.ps1" Link="Backend\cleaner.ps1">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\backend\wifi-history.ps1" Link="Backend\wifi-history.ps1">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\backend\wifi-native.cs" Link="Backend\wifi-native.cs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\backend\usb-history.ps1" Link="Backend\usb-history.ps1">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\backend\cleaner-engine\*" Link="Backend\cleaner-engine\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\backend\cleaner\*" Link="Backend\cleaner\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\backend\lastactivityview\*" Link="Backend\lastactivityview\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\backend\testdisk\*" Link="Backend\testdisk\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\backend\desktop-tools.js;..\..\backend\photorec-runner.js;..\..\backend\THIRD_PARTY_NOTICES.md" Link="Backend\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\backend\scanner.ps1" Link="Backend\scanner.ps1">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

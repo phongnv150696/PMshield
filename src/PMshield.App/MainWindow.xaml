@@ -1,0 +1,174 @@
+<Window x:Class="PMshield.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:PMshield.App.Views"
+        Title="PMshield"
+        Height="720" Width="1180" MinHeight="600" MinWidth="960"
+        Background="{DynamicResource WorkspaceBg}" Foreground="{DynamicResource TextDark}" WindowStartupLocation="CenterScreen"
+        Icon="Assets/pmshield.ico"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <Style x:Key="NavItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Foreground" Value="#B7CCD1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="NavChrome" Background="Transparent" CornerRadius="8" Padding="12,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NavChrome" Property="Background" Value="#1A3540" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="NavChrome" Property="Background" Value="#0F766E" />
+                                <Setter Property="Foreground" Value="White" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="NavChrome" Property="Background" Value="Transparent" />
+                                <Setter Property="Opacity" Value="0.38" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nút trạng thái bản quyền trên thanh đầu, cùng tông với badge của bản Electron -->
+        <Style x:Key="LicenseBadgeStyle" TargetType="Button">
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="Background" Value="#1F2529" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BadgeChrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BadgeChrome" Property="Opacity" Value="0.86" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BadgeChrome" Property="Opacity" Value="0.72" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="ok">
+                    <Setter Property="Background" Value="#0C2D2D" />
+                    <Setter Property="BorderBrush" Value="#30736B" />
+                    <Setter Property="Foreground" Value="#5EEAD4" />
+                </Trigger>
+                <Trigger Property="Tag" Value="bad">
+                    <Setter Property="Background" Value="#341B1E" />
+                    <Setter Property="BorderBrush" Value="#775456" />
+                    <Setter Property="Foreground" Value="#FCA5A5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="52" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="28" />
+        </Grid.RowDefinitions>
+
+        <!-- Thanh đầu: nền tối để logo và tên ứng dụng nổi bật -->
+        <Border Grid.Row="0" Background="{StaticResource HeaderBg}" BorderBrush="#1F2327" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
+                    <Image Source="Assets/lgo.png" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="PMshield" FontFamily="Consolas" FontWeight="Bold" FontSize="32"
+                               Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <Button x:Name="ThemeToggleButton" Style="{StaticResource ThemeToggleStyle}"
+                            Margin="0,0,8,0" ToolTip="Chuyển sang giao diện tối"
+                            AutomationProperties.AutomationId="ThemeToggleButton"
+                            Click="ThemeToggle_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path x:Name="ThemeIcon" Width="16" Height="16" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, ElementName=ThemeToggleButton}" StrokeThickness="1.6"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  VerticalAlignment="Center" />
+                            <TextBlock x:Name="ThemeLabel" Text="Giao diện tối" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="LicenseBadgeButton" Content="Giới thiệu" Style="{StaticResource LicenseBadgeStyle}"
+                            VerticalAlignment="Center" ToolTip="Mở Giới thiệu và kích hoạt"
+                            AutomationProperties.AutomationId="LicenseBadge" Click="LicenseBadge_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="188" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Thanh điều hướng bên trái -->
+            <Border Grid.Column="0" Background="{StaticResource SidebarBg}">
+                <ListBox x:Name="NavList" Foreground="#B7CCD1"
+                         Background="Transparent" BorderThickness="0" Margin="10,12"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemContainerStyle="{StaticResource NavItemStyle}"
+                         SelectionChanged="NavList_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="20" Height="20" Data="{Binding Icon}" Fill="Transparent"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                      StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" Stretch="Uniform" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Title}" Margin="12,0,0,0" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <!-- Nội dung từng tab -->
+            <ContentControl Grid.Column="1" x:Name="PageHost" Background="{DynamicResource WorkspaceBg}" Focusable="False" />
+        </Grid>
+
+        <!-- Thanh trạng thái dưới cùng -->
+        <Border Grid.Row="2" Background="{StaticResource HeaderBg}">
+            <TextBlock x:Name="StatusBarText" Text="Sẵn sàng  |  PMshield .NET (bản xem trước)"
+                       Foreground="#94A3B8" FontSize="11.5" VerticalAlignment="Center" Margin="16,0" />
+        </Border>
+
+        <!-- Thông báo nổi (toast) phía trên toàn bộ cửa sổ -->
+        <views:ToastHost x:Name="Toasts" Grid.Row="0" Grid.RowSpan="3"
+                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,40" />
+    </Grid>
+</Window>
