@@ -451,16 +451,28 @@ public sealed class HistoryScheduler
         }
         using var currentRun = runLock;
 
-        // Lịch theo giờ chỉ chạy một lần mỗi ngày; lịch đăng nhập chạy mỗi phiên.
+        string? revision = stored.Revision;
+        // Lịch theo giờ chỉ chạy một lần mỗi ngày cho mỗi lần lưu lịch; lịch đăng nhập chạy mỗi phiên.
         if (!atLogon)
         {
             string day = $"{nowLocal.Year}-{nowLocal.Month}-{nowLocal.Day}";
             string claimPath = Path.Combine(_directory, $"{scope}-run-{day}");
+            string claimValue = revision ?? "saved:" + stored.SavedAt.ToString(CultureInfo.InvariantCulture);
             try
             {
-                using var claim = new FileStream(claimPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                using var claim = new FileStream(claimPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                using (var reader = new StreamReader(claim, Utf8NoBom, detectEncodingFromByteOrderMarks: false, 128, leaveOpen: true))
+                {
+                    if (await reader.ReadToEndAsync().ConfigureAwait(false) == claimValue) return;
+                }
+                // Lần chạy trước trong ngày có thể đã thất bại (ví dụ thiếu quyền quản trị)
+                // hoặc lịch vừa được lưu lại. Revision mới được phép chạy một lần nữa.
+                claim.SetLength(0);
+                claim.Position = 0;
+                await claim.WriteAsync(Utf8NoBom.GetBytes(claimValue)).ConfigureAwait(false);
+                await claim.FlushAsync().ConfigureAwait(false);
             }
-            catch (IOException) when (File.Exists(claimPath))
+            catch (IOException ex) when ((ex.HResult & 0xFFFF) is 32 or 33)
             {
                 return;
             }
@@ -469,7 +481,6 @@ public sealed class HistoryScheduler
         ScheduledHistoryRunResult result;
         try
         {
-            string? revision = stored.Revision;
             result = await ExecuteAsync(scope, schedule, async () =>
                 await _licenseAllowsUse().ConfigureAwait(false) &&
                 await CheckStillEnabledAsync(scope, revision, adminUsb));

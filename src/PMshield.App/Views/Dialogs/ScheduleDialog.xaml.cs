@@ -138,10 +138,13 @@ public partial class ScheduleDialog : Window
         string? cadence = SelectedTag(CadenceCombo);
         bool atLogon = cadence == "logon";
         bool usbLogon = atLogon && _scope == "usb";
+        bool usbScope = _scope == "usb";
         WeekdayField.Visibility = cadence == "weekly" ? Visibility.Visible : Visibility.Collapsed;
         TimeField.Visibility = atLogon ? Visibility.Collapsed : Visibility.Visible;
-        PermissionText.Visibility = usbLogon ? Visibility.Visible : Visibility.Collapsed;
-        PermissionText.Text = "Để bật, sửa hoặc tắt lịch xóa USB khi đăng nhập, mở bản PMshield cài trong Program Files bằng quyền quản trị.";
+        PermissionText.Visibility = usbScope ? Visibility.Visible : Visibility.Collapsed;
+        PermissionText.Text = usbLogon
+            ? "Để bật, sửa hoặc tắt lịch xóa USB khi đăng nhập, mở bản PMshield cài trong Program Files bằng quyền quản trị."
+            : "Lịch xóa USB theo giờ chỉ xóa được khi PMshield đang mở bằng quyền quản trị.";
         SaveButton.IsEnabled = !_saving;
     }
 
