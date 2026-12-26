@@ -24,7 +24,7 @@ public partial class AboutView : UserControl
         InitializeComponent();
         _license = license;
         var v = UpdateService.GetCurrentVersion();
-        VersionText.Text = $"PMshield v{v.Major}.{v.Minor}.{v.Build}";
+        VersionText.Text = $"v{v.Major}.{v.Minor}.{v.Build}";
     }
 
     /// <summary>Cập nhật toàn bộ thông tin bản quyền trên trang Giới thiệu.</summary>
