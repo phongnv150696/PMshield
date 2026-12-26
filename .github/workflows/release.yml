@@ -309,11 +309,7 @@ jobs:
           3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
 
           ### Thay đổi
-          - Sửa lỗi mở tab **Dọn dẹp** bị đứng hình rồi tự thoát
-          - Sửa các chức năng không hoạt động sau khi obfuscate: quét/nhập JSON ở Dọn dẹp, Hoạt động, Khôi phục tệp và lịch quét; lưu tùy chọn nâng cao; ghi nhớ giao diện
-          - Bấm vào dòng ở tab **Khôi phục tệp** cập nhật khung xem trước bình thường
-          - Bộ cài đặt tự mở PMshield bằng quyền quản trị sau khi cài để đặt lịch USB khi đăng nhập ngay
-          - Tự động build từ mã nguồn mới nhất, obfuscate, self-contained Windows x64, kèm SHA256
+          - Chỉ hiển thị Lịch sắp tới, Lần gần nhất và Kết quả trong **Lên lịch quét**. Đã bỏ ô tóm tắt khỏi các tab USB, WiFi và Hoạt động.
 
           ### Kiểm tra toàn vẹn
           So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng

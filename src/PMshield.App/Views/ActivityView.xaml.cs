@@ -9,7 +9,6 @@ public partial class ActivityView : UserControl
 {
     private const string ScopeName = "activity";
     private readonly Func<Task<bool>> _ensureLicensed;
-    private readonly HistoryScheduler _scheduler;
     private bool _busy;
 
     public ActivityView(HistoryScheduler scheduler, Func<Task<bool>> ensureLicensed)
@@ -17,8 +16,7 @@ public partial class ActivityView : UserControl
         InitializeComponent();
         ActivityGrid.SelectionChanged += ActivityGrid_SelectionChanged;
         _ensureLicensed = ensureLicensed;
-        _scheduler = scheduler;
-        _scheduler.Updated += OnScheduleUpdated;
+        scheduler.Updated += OnScheduleUpdated;
     }
 
     private async void Scan_Click(object sender, RoutedEventArgs e) =>
@@ -85,25 +83,12 @@ public partial class ActivityView : UserControl
             .Any(entry => entry.Shortcut is not null);
     }
 
-    private async void ActivityView_Loaded(object sender, RoutedEventArgs e)
-    {
-        try { ApplyScheduleStatus(await _scheduler.GetStatusAsync(ScopeName)); }
-        catch { /* Báo lỗi khi người dùng mở hộp thoại lịch. */ }
-    }
-
     private void OnScheduleUpdated(object? sender, HistoryScheduleUpdatedEventArgs e)
     {
         if (e.Scope == ScopeName)
             _ = Dispatcher.InvokeAsync(() =>
             {
-                ApplyScheduleStatus(e.State);
                 if (!_busy && e.Activity is { } entries) ApplyScan(entries);
             });
-    }
-
-    private void ApplyScheduleStatus(HistoryScheduleStatus state)
-    {
-        ScheduleSummary.Text = state.Describe(ScopeName);
-        ScheduleSummary.Visibility = ScheduleSummary.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

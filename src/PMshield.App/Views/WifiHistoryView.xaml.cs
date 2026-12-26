@@ -10,7 +10,6 @@ namespace PMshield.App.Views;
 public partial class WifiHistoryView : UserControl
 {
     private const string ScopeName = "wifi";
-    private readonly HistoryScheduler _scheduler;
     private readonly HistoryBackend _backend = new();
     private readonly Func<Task<bool>> _ensureLicensed;
     private readonly ObservableCollection<WifiHistoryEntry> _items = new();
@@ -21,10 +20,8 @@ public partial class WifiHistoryView : UserControl
     public WifiHistoryView(HistoryScheduler scheduler, Func<Task<bool>> ensureLicensed)
     {
         InitializeComponent();
-        _scheduler = scheduler;
         _ensureLicensed = ensureLicensed;
-        _scheduler.Updated += OnScheduleUpdated;
-        Loaded += WifiHistoryView_Loaded;
+        scheduler.Updated += OnScheduleUpdated;
         RowsList.ItemsSource = _items;
     }
 
@@ -375,27 +372,6 @@ public partial class WifiHistoryView : UserControl
 
     // ==================== Lên lịch ====================
 
-    private async void WifiHistoryView_Loaded(object sender, RoutedEventArgs e) => await RefreshScheduleAsync();
-
-    private async Task RefreshScheduleAsync()
-    {
-        try
-        {
-            ApplyScheduleStatus(await _scheduler.GetStatusAsync(ScopeName));
-        }
-        catch
-        {
-            // Giống bản Electron: lỗi đọc lịch chỉ báo khi người dùng mở hộp thoại.
-        }
-    }
-
-    private void ApplyScheduleStatus(HistoryScheduleStatus state)
-    {
-        string text = state.Describe(ScopeName);
-        ScheduleSummaryText.Text = text;
-        ScheduleSummaryText.ToolTip = text.Length > 0 ? text : null;
-        ScheduleSummaryBorder.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
 
     internal IReadOnlyList<ScheduleTarget> GetScheduleTargets() => _items
         .Where(item => item.Kind == "saved" && item.CanDelete && item.IsSelected)
@@ -405,7 +381,6 @@ public partial class WifiHistoryView : UserControl
         if (e.Scope != ScopeName) return;
         Dispatcher.InvokeAsync(() =>
         {
-            ApplyScheduleStatus(e.State);
             if (e.Inventory is null) return;
             if (!_cleanupPending) ApplyWifiScan(e.Inventory, keepSelection: true);
             if (IsVisible && e.State.LastRun is not null)

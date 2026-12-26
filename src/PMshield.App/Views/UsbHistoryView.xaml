@@ -9,8 +9,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -46,22 +44,14 @@
                        TextTrimming="CharacterEllipsis" />
         </Grid>
 
-        <!-- Tóm tắt lịch quét / xóa tự động -->
-        <Border x:Name="ScheduleSummaryBorder" Grid.Row="2" Visibility="Collapsed"
-                Style="{StaticResource GlassCard}" CornerRadius="12"
-                Padding="12,7" Margin="0,10,0,0">
-            <TextBlock x:Name="ScheduleSummaryText" FontSize="12.5" Foreground="{DynamicResource TextGray}" TextWrapping="Wrap"
-                       AutomationProperties.AutomationId="UsbScheduleSummary" />
-        </Border>
-
         <!-- Thông báo lỗi / cảnh báo / kết quả -->
-        <Border x:Name="NoticeBox" Grid.Row="4" Visibility="Collapsed" CornerRadius="9" Padding="12,9"
+        <Border x:Name="NoticeBox" Grid.Row="2" Visibility="Collapsed" CornerRadius="9" Padding="12,9"
                 Margin="0,10,0,0" BorderThickness="1">
             <TextBlock x:Name="NoticeText" FontSize="12.5" TextWrapping="Wrap" />
         </Border>
 
         <!-- Bảng danh sách thiết bị USB -->
-        <Border Grid.Row="5" Style="{StaticResource GlassCard}" Margin="0,12,0,0">
+        <Border Grid.Row="3" Style="{StaticResource GlassCard}" Margin="0,12,0,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

@@ -1,7 +1,7 @@
 <UserControl x:Class="PMshield.App.Views.ActivityView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="Transparent" FontFamily="Segoe UI" Loaded="ActivityView_Loaded">
+             Background="Transparent" FontFamily="Segoe UI">
     <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -18,9 +18,6 @@
                 <Button x:Name="CleanButton" Content="Xóa mục đã chọn" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
                         Click="Clean_Click" IsEnabled="False" AutomationProperties.AutomationId="ActivityCleanButton" />
             </WrapPanel>
-            <TextBlock x:Name="ScheduleSummary" Margin="0,6,0,0" TextWrapping="Wrap"
-                       Foreground="{DynamicResource TextGray}" Visibility="Collapsed"
-                       AutomationProperties.AutomationId="ActivityScheduleSummary" />
         </StackPanel>
         <Border Grid.Row="2" Style="{StaticResource GlassCard}" CornerRadius="12" Padding="10">
             <DataGrid x:Name="ActivityGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"

@@ -208,7 +208,7 @@
                 BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
                 <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" />
-                <TextBlock x:Name="StatusBarText" Text="Sẵn sàng  |  PMshield v0.5.4"
+                <TextBlock x:Name="StatusBarText" Text="Sẵn sàng  |  PMshield v0.5.5"
                            Foreground="{DynamicResource TextGray}" FontSize="11.5" />
             </StackPanel>
         </Border>
