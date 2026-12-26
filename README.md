@@ -4,7 +4,14 @@
 **Bản Electron 2.6.0 trong `PrivacyShield-win32-x64` vẫn là bản chính thức** cho đến khi bản .NET
 có đủ chức năng và được kiểm thử tương đương.
 
-## Trạng thái hiện tại — Mốc 5 (0.5.0-preview)
+## Cài đặt nhanh (Windows 10/11 x64)
+
+1. Vào trang [Releases](https://github.com/phongnv150696/PMshield/releases/latest), tải file `PMshield-Setup-<phiên bản>.exe`.
+2. Chạy file vừa tải, bấm **Yes** khi Windows hỏi quyền quản trị.
+3. Bấm **Cài đặt**, chờ cài xong; giữ chọn **Mở PMshield ngay** rồi bấm **Hoàn tất**.
+4. PMshield tự cài vào `C:\Program Files\PMshield`, tạo lối tắt Desktop/Start Menu và mở sẵn quyền quản trị để đặt lịch USB khi đăng nhập.
+
+## Trạng thái hiện tại — 0.5.2-preview
 
 Đã có:
 
@@ -49,11 +56,13 @@ có đủ chức năng và được kiểm thử tương đương.
     Lịch chỉ xóa các mục đã đồng ý mà Windows vẫn cho phép xóa ở thời điểm chạy.
   - Hoạt động có thể xóa lịch sử tệp gần đây, Mở/Lưu và hộp thoại Run của tài khoản hiện tại.
     Lịch xóa hoạt động và nút xóa từng mục trên trang Hoạt động có phạm vi riêng.
-  - **Xóa USB khi đăng nhập** chạy bằng quyền quản trị. Dùng bản PMshield tự chứa Windows x64
-    cài ở thư mục mặc định `%ProgramFiles%\PMshield`, sau đó mở `PMshield.exe` bằng
-    **Run as administrator** từ chính tài khoản Windows sẽ dùng lịch. Chọn **Lên lịch quét → Lịch sử USB →
-    Thiết lập → Khi đăng nhập Windows → Quét và xóa mục đã chọn**. Khi đã lưu, lịch chạy nền,
-    không hỏi UAC ở mỗi lần đăng nhập. Mở bản cài bằng quyền quản trị để sửa hoặc tắt lịch này.
+  - **Xóa USB khi đăng nhập** chạy bằng quyền quản trị. Cách dễ nhất là cài bằng bộ cài
+    `PMshield-Setup-*.exe` (tự cài vào `%ProgramFiles%\PMshield` và mở sẵn quyền quản trị);
+    hoặc dùng bản ZIP tự chứa Windows x64 cài đúng thư mục `%ProgramFiles%\PMshield` rồi mở
+    `PMshield.exe` bằng **Run as administrator** từ chính tài khoản Windows sẽ dùng lịch.
+    Chọn **Lên lịch quét → Lịch sử USB → Thiết lập → Khi đăng nhập Windows → Lưu lịch**.
+    Khi đã lưu, lịch chạy nền, không hỏi UAC ở mỗi lần đăng nhập. Lần sau cần sửa hoặc tắt lịch,
+    mở bản cài bằng quyền quản trị (chuột phải lối tắt → **Run as administrator**).
   - Bản chạy thử từ Desktop vẫn hỗ trợ quét lúc đăng nhập và lịch theo giờ. Lịch xóa USB theo giờ
     vẫn cần PMshield mở bằng quyền quản trị. Cả lịch quét lẫn xóa đều kiểm tra bản quyền.
   - Lịch thường của WiFi/USB giữ định dạng Electron tại `%APPDATA%\wifi-usb-eraser\history-schedules`.
@@ -173,16 +182,19 @@ Lưu ý: SDK được chuyển sang ổ D nên Windows chưa đăng ký runtime 
 như trên (hoặc dùng `chay-thu.cmd`). Khi phát hành chính thức, bản .NET sẽ được publish **self-contained**
 để chạy không cần cài runtime.
 
-### Cài bản dùng lịch xóa USB khi đăng nhập (tùy chọn)
+### Bộ cài đặt Windows (khuyến nghị)
 
-Từ thư mục dự án, quản trị viên chạy trong PowerShell đã nâng quyền.
-Lệnh publish cần truy cập NuGet nếu SDK chưa có các gói runtime Windows x64:
+Mỗi bản phát hành tạo thêm `PMshield-Setup-<version>.exe` bằng Inno Setup 6 (workflow dùng sẵn Inno Setup trên `windows-latest`):
+
+- Cài vào `%ProgramFiles%\PMshield` (Program Files 64-bit), tạo lối tắt Desktop và Start Menu, kèm mục **Gỡ cài đặt PMshield** trong Start Menu.
+- Sau khi cài, tự mở PMshield bằng quyền quản trị để đặt lịch USB khi đăng nhập ngay, không cần mở lại bằng Run as administrator.
+- Khi gỡ cài đặt, xóa các tác vụ `PMshield-history-*` và thư mục `AdminSchedules`.
+
+Build thử bộ cài từ máy phát triển (sau khi đã publish vào `publish\PMshield-win-x64`):
 
 ```powershell
-& 'D:\PMshield-dotnet-sdk\dotnet.exe' publish .\src\PMshield.App\PMshield.App.csproj -c Release -r win-x64 --self-contained true -o "$env:ProgramFiles\PMshield"
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.2 .\installer\PMshield.iss
 ```
-
-Đóng PMshield trước khi cập nhật bản cài. Dùng quyền mặc định của Program Files cho thư mục đích.
 
 ## Phát hành tự động lên GitHub
 
@@ -191,17 +203,17 @@ Từ giờ, **mỗi lần commit và push lên branch `main`**, GitHub sẽ tự
 1. **Build** ứng dụng ở chế độ Release
 2. **Obfuscate** `PMshield.dll` bằng Obfuscar
 3. **Publish** bản self-contained Windows x64
-4. **Đóng gói** thành file ZIP kèm SHA-256 checksum
-5. **Tạo Git tag** và **GitHub Release**
-6. **Đ tải lên** file ZIP và checksum
+4. **Đóng gói** file ZIP, bộ cài `PMshield-Setup-<version>.exe` và checksum SHA-256
+5. **Tạo/cập nhật Git tag** và **GitHub Release**
+6. **Tải lên** file ZIP, bộ cài và checksum
 
-Người dùng chỉ cần nhấn nút **"Kiểm tra cập nhật"** trong ứng dụng (trang Giới thiệu & Bản quyền) để tải bản mới nhất.
+Người dùng chỉ cần nhấn nút **"Kiểm tra cập nhật"** trong ứng dụng (trang Giới thiệu & Bản quyền) để tải bộ cài bản mới nhất (bản cũ hơn không có bộ cài sẽ dùng ZIP).
 
 ### Cách hoạt động
 
 Workflow tự động tại [.github/workflows/release.yml](.github/workflows/release.yml) sẽ chạy khi:
 
-- Có commit mới trên branch `main` (thay đổi trong `src/` hoặc `backend/`)
+- Có commit mới trên branch `main` (thay đổi trong `src/`, `backend/`, `installer/` hoặc workflow)
 - Hoặc được chạy thủ công từ tab Actions trên GitHub
 
 Workflow sử dụng GitHub Actions runner miễn phí của GitHub (windows-latest), không cần máy chủ riêng.
@@ -224,13 +236,13 @@ Nếu muốn chạy build thủ công không cần commit mới:
 
 ### Lưu ý về phiên bản
 
-Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.0</Version>`). 
+Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.2</Version>`).
 
 Khi phát hành phiên bản mới:
 
-1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.1`)
+1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.3`)
 2. Commit và push thay đổi
-3. GitHub sẽ tự động build và tạo release với tag `v0.5.1`
+3. GitHub sẽ tự động build và tạo release với tag `v0.5.3` (kèm ZIP, bộ cài và checksum)
 
 ### Kiểm tra cập nhật trong ứng dụng
 

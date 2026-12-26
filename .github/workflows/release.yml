@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'backend/**'
+      - 'installer/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 
@@ -16,7 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -64,7 +65,7 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "Installing reference packs..."
-          
+
           # Create a dummy project to force pack installation
           $dummyProject = "dummy.csproj"
           @"
@@ -75,15 +76,15 @@ jobs:
             </PropertyGroup>
           </Project>
           "@ | Out-File -FilePath $dummyProject -Encoding utf8
-          
+
           # Restore to download packs
           dotnet restore $dummyProject
-          
+
           # Clean up
           Remove-Item $dummyProject -Force
           Remove-Item 'obj' -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item 'bin' -Recurse -Force -ErrorAction SilentlyContinue
-          
+
           Write-Host "Reference packs installation complete"
 
       - name: Obfuscate PMshield.dll
@@ -214,13 +215,42 @@ jobs:
           $version = '${{ steps.version.outputs.version }}'
           $pubPath = 'publish\PMshield-win-x64'
           $zipPath = "PMshield-$version-win-x64.zip"
-          
+
           Compress-Archive -Path "$pubPath\*" -DestinationPath $zipPath -CompressionLevel Optimal
-          
+
           $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $zipPath" | Out-File -FilePath "$zipPath.sha256" -Encoding utf8 -NoNewline
-          
+
           Write-Host "Created: $zipPath"
+          Write-Host "SHA256: $hash"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.version.outputs.version }}'
+          $isccCandidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+          )
+          $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) { throw 'ISCC.exe (Inno Setup 6) was not found on the runner.' }
+          Write-Host "Using ISCC: $iscc"
+
+          New-Item -ItemType Directory -Force 'dist' | Out-Null
+          & $iscc "/DAppVersion=$version" 'installer\PMshield.iss'
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+          $installer = "dist\PMshield-Setup-$version.exe"
+          if (-not (Test-Path $installer)) { throw "Installer was not produced: $installer" }
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  PMshield-Setup-$version.exe" | Out-File -FilePath "$installer.sha256" -Encoding ascii -NoNewline
+          Write-Host "Created: $installer"
           Write-Host "SHA256: $hash"
 
       - name: Check and create release
@@ -230,7 +260,7 @@ jobs:
         run: |
           $version = '${{ steps.version.outputs.version }}'
           $tag = '${{ steps.version.outputs.tag }}'
-          
+
           # Xóa release cũ (nếu có) nhưng KHÔNG xóa tag remote để tránh lỗi push ref đã bị xóa
           $previousErrorAction = $ErrorActionPreference
           $ErrorActionPreference = 'Continue'
@@ -258,32 +288,46 @@ jobs:
           $tag = '${{ steps.version.outputs.tag }}'
           $zipFile = "PMshield-$version-win-x64.zip"
           $checksumFile = "$zipFile.sha256"
-          
+          $installerFile = "dist\PMshield-Setup-$version.exe"
+          $installerSha = "$installerFile.sha256"
+
           $notes = @"
           ## PMshield $version
-          
+
+          ### Cài đặt (khuyến nghị cho mọi người)
+          1. Tải và chạy file ``PMshield-Setup-$version.exe``
+          2. Bấm **Yes** khi Windows hỏi quyền quản trị
+          3. Bấm **Cài đặt**, chờ cài đặt xong
+          4. Giữ chọn **Mở PMshield ngay** và bấm **Hoàn tất** — PMshield mở sẵn quyền quản trị
+          5. Trong PMshield: **Lên lịch quét** → **Lịch sử USB** → **Thiết lập** → chọn **Khi đăng nhập Windows** → **Lưu lịch**
+
+          Bản cài tự đặt PMshield vào ``C:\Program Files\PMshield``, tạo lối tắt Desktop/Start Menu và có mục **Gỡ cài đặt PMshield** trong Start Menu. Lần sau muốn sửa hoặc tắt lịch USB khi đăng nhập, chuột phải lối tắt PMshield → **Run as administrator**.
+
+          ### Bản ZIP (nâng cao)
+          1. Tải ``$zipFile`` và giải nén ra thư mục bất kỳ
+          2. Chạy ``PMshield.exe``
+          3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
+
           ### Thay đổi
-          - Tự động build từ mã nguồn mới nhất
-          - Obfuscate để bảo vệ mã
-          - Self-contained Windows x64 (không cần cài .NET)
-          
-          ### Cài đặt
-          1. Tải file ``$zipFile``
-          2. Giải nén vào thư mục bất kỳ
-          3. Chạy ``PMshield.exe``
-          
+          - Thêm bộ cài đặt Windows ``PMshield-Setup-$version.exe``: tự cài đúng thư mục Program Files, tạo lối tắt và mở PMshield bằng quyền quản trị sau khi cài
+          - **Kiểm tra cập nhật** tải bộ cài đặt và yêu cầu UAC để nâng cấp bản đã cài
+          - Sửa lỗi lịch USB không chạy lại trong ngày sau khi lưu lịch mới
+          - Tự động build từ mã nguồn mới nhất, obfuscate, self-contained Windows x64, kèm SHA256
+
           ### Kiểm tra toàn vẹn
-          So sánh SHA256 của file ZIP với nội dung trong file ``.sha256``
-          
+          So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng
+
           ---
           *Build tự động từ commit: ${{ github.sha }}*
           "@
-          
+
           gh release create $tag `
             --title "PMshield $version" `
             --notes $notes `
             $zipFile `
-            $checksumFile
+            $checksumFile `
+            $installerFile `
+            $installerSha
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v5
@@ -292,4 +336,6 @@ jobs:
           path: |
             PMshield-${{ steps.version.outputs.version }}-win-x64.zip
             PMshield-${{ steps.version.outputs.version }}-win-x64.zip.sha256
+            dist/PMshield-Setup-${{ steps.version.outputs.version }}.exe
+            dist/PMshield-Setup-${{ steps.version.outputs.version }}.exe.sha256
           retention-days: 90

@@ -103,8 +103,11 @@ public sealed class UpdateService
                 }
             }
 
-            var fileName = zipName ?? exeName;
-            var downloadUrl = zipName is not null ? zipUrl : exeUrl;
+            // Prefer the installer (.exe) when present so both installed and portable copies
+            // upgrade into Program Files through the standard setup flow. Older releases
+            // without an installer fall back to the portable ZIP below.
+            var fileName = exeName ?? zipName;
+            var downloadUrl = exeName is not null ? exeUrl : zipUrl;
 
             if (string.IsNullOrWhiteSpace(downloadUrl) || string.IsNullOrWhiteSpace(fileName))
             {
@@ -222,6 +225,7 @@ public sealed class UpdateService
         {
             FileName = installerPath,
             UseShellExecute = true,
+            Verb = "runas",
         });
     }
 }
