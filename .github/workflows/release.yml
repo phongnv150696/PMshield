@@ -89,58 +89,79 @@ jobs:
       - name: Obfuscate PMshield.dll
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $pubPath = 'publish\PMshield-win-x64'
           $obfOut = Join-Path $pubPath 'obfuscated'
-          
-          # Get .NET installation directory from environment
+
           $dotnetRoot = $env:DOTNET_ROOT
           if (-not $dotnetRoot) {
             $dotnetRoot = Split-Path (Get-Command dotnet).Source
           }
-          
           Write-Host "DOTNET_ROOT: $dotnetRoot"
-          
-          # Find WindowsDesktop reference assemblies
-          $desktopPackPath = Join-Path $dotnetRoot 'packs\Microsoft.WindowsDesktop.App.Ref'
-          $corePackPath = Join-Path $dotnetRoot 'packs\Microsoft.NETCore.App.Ref'
-          
-          Write-Host "Looking for packs in: $desktopPackPath"
-          Write-Host "Looking for packs in: $corePackPath"
-          
-          if (-not (Test-Path $desktopPackPath)) {
-            Write-Host "ERROR: WindowsDesktop.App.Ref pack not found at: $desktopPackPath"
-            Write-Host "Listing contents of $dotnetRoot\packs:"
-            if (Test-Path (Join-Path $dotnetRoot 'packs')) {
-              Get-ChildItem (Join-Path $dotnetRoot 'packs') -Directory | ForEach-Object { Write-Host "  - $($_.Name)" }
+
+          function Get-RefFromPackRoot {
+            param([string]$PackRoot)
+            if (-not (Test-Path $PackRoot)) { return $null }
+            $net = Get-ChildItem $PackRoot -Recurse -Directory -Filter 'net8.0' -ErrorAction SilentlyContinue |
+              Where-Object { $_.Parent -and $_.Parent.Name -eq 'ref' } |
+              Select-Object -First 1
+            if ($net) { return $net.FullName }
+            return $null
+          }
+
+          function Find-RefDir {
+            param([string]$PackName)
+            $candidates = @(
+              (Join-Path $dotnetRoot "packs\$PackName"),
+              (Join-Path $env:USERPROFILE ".nuget\packages\$($PackName.ToLowerInvariant())")
+            )
+            if ($env:NUGET_PACKAGES) {
+              $candidates += Join-Path $env:NUGET_PACKAGES $PackName.ToLowerInvariant()
             }
-            throw "WindowsDesktop.App.Ref pack not found at: $desktopPackPath"
+            foreach ($candidate in $candidates) {
+              $found = Get-RefFromPackRoot $candidate
+              if ($found) {
+                Write-Host "Found $PackName ref at: $found"
+                return $found
+              }
+            }
+            $packsRoot = Join-Path $dotnetRoot 'packs'
+            if (Test-Path $packsRoot) {
+              foreach ($dir in (Get-ChildItem $packsRoot -Recurse -Directory -Filter $PackName -ErrorAction SilentlyContinue)) {
+                $found = Get-RefFromPackRoot $dir.FullName
+                if ($found) {
+                  Write-Host "Found $PackName ref at: $found"
+                  return $found
+                }
+              }
+            }
+            return $null
           }
-          
-          if (-not (Test-Path $corePackPath)) {
-            throw "NETCore.App.Ref pack not found at: $corePackPath"
+
+          $refPath = Find-RefDir 'Microsoft.WindowsDesktop.App.Ref'
+          $coreRef = Find-RefDir 'Microsoft.NETCore.App.Ref'
+
+          if (-not $refPath) { Write-Host 'WARN: WindowsDesktop ref pack not found, falling back to runtime assemblies' }
+          if (-not $coreRef) { Write-Host 'WARN: NETCore ref pack not found, falling back to runtime assemblies' }
+
+          $searchPaths = @($pubPath, $refPath, $coreRef)
+          foreach ($sharedName in @('Microsoft.WindowsDesktop.App', 'Microsoft.NETCore.App')) {
+            $sharedRoot = Join-Path $dotnetRoot "shared\$sharedName"
+            if (Test-Path $sharedRoot) {
+              $latest = Get-ChildItem $sharedRoot -Directory |
+                Where-Object { $_.Name -like '8.*' } |
+                Sort-Object Name -Descending |
+                Select-Object -First 1
+              if ($latest) { $searchPaths += $latest.FullName }
+            }
           }
-          
-          $refPath = Get-ChildItem $desktopPackPath -Directory | Select-Object -First 1 | ForEach-Object { 
-            $refDir = Join-Path $_.FullName 'ref\net8.0'
-            if (Test-Path $refDir) { $refDir } else { $null }
-          }
-          
-          $coreRef = Get-ChildItem $corePackPath -Directory | Select-Object -First 1 | ForEach-Object {
-            $refDir = Join-Path $_.FullName 'ref\net8.0'
-            if (Test-Path $refDir) { $refDir } else { $null }
-          }
-          
-          if (-not $refPath) {
-            throw "Could not find WindowsDesktop reference assemblies (net8.0)"
-          }
-          
-          if (-not $coreRef) {
-            throw "Could not find NETCore reference assemblies (net8.0)"
-          }
-          
-          Write-Host "Reference path: $refPath"
-          Write-Host "Core reference path: $coreRef"
-          
+          $searchPaths = $searchPaths | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+
+          Write-Host 'Assembly search paths:'
+          $searchPaths | ForEach-Object { Write-Host "  - $_" }
+
+          $searchXml = ($searchPaths | ForEach-Object { "    <AssemblySearchPath path=`"$_`" />" }) -join "`n"
+
           $config = @"
           <?xml version="1.0" encoding="utf-8"?>
           <Obfuscator>
@@ -155,16 +176,24 @@ jobs:
             <Var name="UseUnicodeNames" value="false" />
             <Var name="SuppressIldasm" value="true" />
             <Var name="SkipGenerated" value="true" />
-            <AssemblySearchPath path="$pubPath" />
-            <AssemblySearchPath path="$refPath" />
-            <AssemblySearchPath path="$coreRef" />
+          $searchXml
             <Module file="$pubPath\PMshield.dll" />
           </Obfuscator>
           "@
-          
+
           $config | Out-File -FilePath 'obfuscar.xml' -Encoding utf8
-          obfuscar.console obfuscar.xml
-          
+
+          $obfExe = Join-Path $env:USERPROFILE '.dotnet\tools\obfuscar.console.exe'
+          if (-not (Test-Path $obfExe)) {
+            $obfExe = (Get-Command obfuscar.console -ErrorAction Stop).Source
+          }
+          Write-Host "Using Obfuscar: $obfExe"
+          & $obfExe 'obfuscar.xml'
+          if ($LASTEXITCODE -ne 0) { throw "Obfuscar failed with exit code $LASTEXITCODE" }
+
+          if (-not (Test-Path (Join-Path $obfOut 'PMshield.dll'))) {
+            throw 'Obfuscar did not produce obfuscated PMshield.dll'
+          }
           Copy-Item (Join-Path $obfOut 'PMshield.dll') (Join-Path $pubPath 'PMshield.dll') -Force
           Remove-Item $obfOut -Recurse -Force
           Remove-Item 'obfuscar.xml' -Force

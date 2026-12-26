@@ -118,9 +118,9 @@ public partial class AboutView : UserControl
             if (confirm != MessageBoxResult.Yes) return;
 
             SetUpdateStatus("Đang tải bản cập nhật…");
-            var installerPath = await _updater.DownloadInstallerAsync(result.DownloadUrl, result.FileName);
+            var updatePath = await _updater.DownloadUpdateAsync(result.DownloadUrl, result.FileName);
             SetUpdateStatus("Đang khởi chạy trình cập nhật…");
-            UpdateService.LaunchInstallerAndExit(installerPath);
+            UpdateService.LaunchUpdateAndExit(updatePath);
             Application.Current.Shutdown();
         }
         catch

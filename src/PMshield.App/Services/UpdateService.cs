@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 
 namespace PMshield.App.Services;
@@ -74,28 +76,40 @@ public sealed class UpdateService
                 return new UpdateCheckResult(false, current, normalizedLatest, null, null, null);
             }
 
-            string? downloadUrl = null;
-            string? fileName = null;
+            string? zipName = null;
+            string? zipUrl = null;
+            string? exeName = null;
+            string? exeUrl = null;
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
                 foreach (var asset in assets.EnumerateArray())
                 {
                     var name = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() ?? "" : "";
-                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    var assetUrl = asset.TryGetProperty("browser_download_url", out var urlProp)
+                        ? urlProp.GetString()
+                        : null;
+                    if (string.IsNullOrWhiteSpace(assetUrl)) continue;
+
+                    if (zipName is null && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                     {
-                        fileName = name;
-                        downloadUrl = asset.TryGetProperty("browser_download_url", out var urlProp)
-                            ? urlProp.GetString()
-                            : null;
-                        break;
+                        zipName = name;
+                        zipUrl = assetUrl;
+                    }
+                    else if (exeName is null && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        exeName = name;
+                        exeUrl = assetUrl;
                     }
                 }
             }
 
+            var fileName = zipName ?? exeName;
+            var downloadUrl = zipName is not null ? zipUrl : exeUrl;
+
             if (string.IsNullOrWhiteSpace(downloadUrl) || string.IsNullOrWhiteSpace(fileName))
             {
                 return new UpdateCheckResult(false, current, normalizedLatest, null, null, null,
-                    "Bản phát hành mới chưa đính kèm tệp .exe.");
+                    "Bản phát hành mới chưa đính kèm tệp cập nhật (.zip hoặc .exe).");
             }
 
             var releaseName = root.TryGetProperty("name", out var relProp) ? relProp.GetString() : tagName;
@@ -108,23 +122,101 @@ public sealed class UpdateService
         }
     }
 
-    public async Task<string> DownloadInstallerAsync(string downloadUrl, string fileName, CancellationToken ct = default)
+    public async Task<string> DownloadUpdateAsync(string downloadUrl, string fileName, CancellationToken ct = default)
     {
         var tempDir = Path.Combine(Path.GetTempPath(), "PMshield-Update");
         Directory.CreateDirectory(tempDir);
         var destPath = Path.Combine(tempDir, fileName);
 
-        using var response = await Http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
+        using (var response = await Http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+        {
+            response.EnsureSuccessStatusCode();
 
-        await using var input = await response.Content.ReadAsStreamAsync(ct);
-        await using var output = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        await input.CopyToAsync(output, ct);
+            using var output = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            await using var input = await response.Content.ReadAsStreamAsync(ct);
+            await input.CopyToAsync(output, ct);
+        }
 
-        return destPath;
+        if (!fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return destPath;
+        }
+
+        var extractDir = Path.Combine(tempDir, "extracted");
+        if (Directory.Exists(extractDir))
+        {
+            Directory.Delete(extractDir, recursive: true);
+        }
+
+        ZipFile.ExtractToDirectory(destPath, extractDir, overwriteFiles: true);
+
+        var exePath = Directory.GetFiles(extractDir, "PMshield.exe", SearchOption.AllDirectories).FirstOrDefault();
+        if (exePath is null)
+        {
+            throw new InvalidOperationException("Gói cập nhật không chứa PMshield.exe.");
+        }
+
+        return Path.GetDirectoryName(exePath)!;
     }
 
-    public static void LaunchInstallerAndExit(string installerPath)
+    /// <summary>
+    /// Khởi chạy trình cập nhật: với .exe thì chạy trực tiếp, với thư mục đã giải nén thì
+    /// dùng PowerShell chờ ứng dụng thoát rồi ghi đè file mới và mở lại PMshield.
+    /// </summary>
+    public static void LaunchUpdateAndExit(string updatePath)
+    {
+        if (updatePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            LaunchInstallerAndExit(updatePath);
+            return;
+        }
+
+        if (!Directory.Exists(updatePath))
+        {
+            throw new DirectoryNotFoundException("Không tìm thấy thư mục cập nhật.");
+        }
+
+        var processPath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(processPath))
+        {
+            processPath = Path.Combine(AppContext.BaseDirectory, "PMshield.exe");
+        }
+
+        var installDir = Path.GetDirectoryName(processPath) ?? AppContext.BaseDirectory;
+        var scriptPath = Path.Combine(Path.GetDirectoryName(updatePath) ?? Path.GetTempPath(), "apply-update.ps1");
+
+        const string script = """
+            param(
+                [int]$TargetPid,
+                [string]$SourceDir,
+                [string]$InstallDir
+            )
+            $ErrorActionPreference = 'Stop'
+            try {
+                $proc = Get-Process -Id $TargetPid -ErrorAction SilentlyContinue
+                if ($proc) { $proc.WaitForExit(60000) | Out-Null }
+                Start-Sleep -Milliseconds 1500
+                Copy-Item -Path (Join-Path $SourceDir '*') -Destination $InstallDir -Recurse -Force
+                Start-Process -FilePath (Join-Path $InstallDir 'PMshield.exe') -WorkingDirectory $InstallDir
+            } catch {
+                try { Start-Process -FilePath (Join-Path $InstallDir 'PMshield.exe') -WorkingDirectory $InstallDir } catch { }
+            }
+            """;
+
+        File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        var arguments =
+            $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\" " +
+            $"-TargetPid {Environment.ProcessId} -SourceDir \"{updatePath}\" -InstallDir \"{installDir}\"";
+        Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden,
+        });
+    }
+
+    private static void LaunchInstallerAndExit(string installerPath)
     {
         Process.Start(new ProcessStartInfo
         {
