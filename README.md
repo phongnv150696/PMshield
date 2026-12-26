@@ -11,6 +11,10 @@ có đủ chức năng và được kiểm thử tương đương.
 3. Bấm **Cài đặt**, chờ cài xong; giữ chọn **Mở PMshield ngay** rồi bấm **Hoàn tất**.
 4. PMshield tự cài vào `C:\Program Files\PMshield`, tạo lối tắt Desktop/Start Menu và mở sẵn quyền quản trị để đặt lịch USB khi đăng nhập.
 
+## Có gì mới ở 0.5.8
+
+- Cho phép xóa bản ghi thiết bị ngoại vi đã ngắt kết nối, kể cả USB JTAG/serial, hub USB và các mục SD/microSD có trong danh sách. Thiết bị đang kết nối không thể chọn để xóa.
+
 ## Có gì mới ở 0.5.7
 
 - Quét thiết bị qua cổng USB/USB-C bên ngoài, đầu đọc và thẻ SD/microSD; hiển thị màn hình HDMI đang hoạt động. Bỏ qua các linh kiện dùng USB nội bộ.
@@ -30,7 +34,7 @@ có đủ chức năng và được kiểm thử tương đương.
 - Bộ cài đặt tự mở PMshield bằng quyền quản trị sau khi cài để đặt lịch USB khi đăng nhập ngay.
 - Bấm vào dòng ở tab Khôi phục tệp cập nhật khung xem trước bình thường.
 
-## Trạng thái hiện tại — 0.5.7
+## Trạng thái hiện tại — 0.5.8
 
 Đã có:
 
@@ -59,10 +63,10 @@ có đủ chức năng và được kiểm thử tương đương.
 - **Lịch sử USB** (dùng lại `cleaner.ps1`, `usb-history.ps1`):
   - Quét thiết bị qua USB-A hoặc USB-C có dữ liệu, đầu đọc và thẻ SD/microSD Windows nhận diện,
     cùng màn hình HDMI đang hoạt động. Kết quả không chứng minh đã truyền tệp hoặc cho biết hình dạng cổng USB.
-  - Thiết bị đang cắm và hub/bộ điều khiển USB chỉ để xem (không chọn được): hiện “Đang kết nối”
-    hoặc “Chỉ xem” kèm lý do.
-  - Bấm vào dòng để chọn, giữ **Ctrl** hoặc **Shift** để chọn nhiều, hoặc dùng **Chọn tất cả ổ lưu trữ** (chỉ áp dụng cho ổ lưu trữ đã ngắt kết nối,
-    đủ điều kiện xóa); xóa mục đã chọn hoặc xóa từng dòng sau hộp thoại xác nhận.
+  - Thiết bị đang kết nối không thể chọn để xóa. Các bản ghi thiết bị đã ngắt kết nối có thể chọn,
+    bao gồm cả USB JTAG/serial, hub USB và thẻ SD/microSD.
+  - Bấm vào dòng để chọn, giữ **Ctrl** hoặc **Shift** để chọn nhiều. Xóa mục đã chọn hoặc xóa từng dòng
+    sau hộp thoại xác nhận.
   - Xóa USB luôn yêu cầu quyền Administrator (hộp thoại UAC); báo lỗi rõ nếu hủy UAC; sau khi xóa
     cập nhật danh sách, đánh số lại và hiện chi tiết mục chưa xóa (nếu có).
 - **Lên lịch quét** trên thanh điều hướng: đặt lịch riêng cho **Hoạt động**, **Lịch sử USB** và **Lịch sử WiFi**.
@@ -212,7 +216,7 @@ Mỗi bản phát hành tạo thêm `PMshield-Setup-<version>.exe` bằng Inno S
 Build thử bộ cài từ máy phát triển (sau khi đã publish vào `publish\PMshield-win-x64`):
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.7 .\installer\PMshield.iss
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.8 .\installer\PMshield.iss
 ```
 
 ## Phát hành tự động lên GitHub
@@ -255,7 +259,7 @@ Nếu muốn chạy build thủ công không cần commit mới:
 
 ### Lưu ý về phiên bản
 
-Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.7</Version>`).
+Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.8</Version>`).
 
 Khi phát hành phiên bản mới:
 

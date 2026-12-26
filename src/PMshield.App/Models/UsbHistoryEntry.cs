@@ -24,9 +24,6 @@ public sealed class UsbHistoryEntry : INotifyPropertyChanged
     [JsonPropertyName("IsStorage")]
     public bool IsStorage { get; set; }
 
-    [JsonPropertyName("IsInfrastructure")]
-    public bool IsInfrastructure { get; set; }
-
     [JsonPropertyName("Present")]
     public bool Present { get; set; }
 
@@ -78,17 +75,15 @@ public sealed class UsbHistoryEntry : INotifyPropertyChanged
         ? "Windows không ghi nhận thời điểm kết nối."
         : "Giờ địa phương";
 
-    [JsonIgnore] public string ProtectedText => Present ? "Đang kết nối" : "Chỉ xem";
+    [JsonIgnore] public string DeleteStatusText => Present ? "Đang kết nối" : "Không thể xóa";
 
     [JsonIgnore] public string BlockReason
     {
         get
         {
             if (CanDelete) return "";
-            if (IsInfrastructure) return "Hub và bộ điều khiển USB chỉ hiển thị để xem.";
-            if (DeviceClass == "Monitor") return "Màn hình HDMI đang hoạt động, chỉ xem.";
             if (Present) return "Thiết bị đang kết nối. Hãy ngắt kết nối rồi quét lại.";
-            return "Windows chưa xác nhận có thể xóa mục này an toàn.";
+            return "Mã thiết bị Windows không hợp lệ.";
         }
     }
 

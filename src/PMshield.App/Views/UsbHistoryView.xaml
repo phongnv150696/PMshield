@@ -138,7 +138,7 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <TextBlock Text="{Binding ProtectedText}" FontSize="13.5" Foreground="{DynamicResource TextGray}"
+                                        <TextBlock Text="{Binding DeleteStatusText}" FontSize="13.5" Foreground="{DynamicResource TextGray}"
                                                    VerticalAlignment="Center"
                                                    AutomationProperties.HelpText="{Binding BlockReason}"
                                                    ToolTip="{Binding BlockReason}">

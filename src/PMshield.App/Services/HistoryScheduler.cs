@@ -53,7 +53,7 @@ public sealed class HistoryScheduler
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex UsbIdPattern =
-        new(@"^(?:(?:USBSTOR|SCSI)\\DISK[A-Z0-9_&.+-]*|USB\\VID_[A-F0-9]{4}&PID_[A-F0-9]{4}[A-Z0-9_&.+-]*)\\[A-Z0-9_&.+-]+\z",
+        new(@"\A[A-Z0-9_]+(?:\\[!-~-[\x22,\\]]+){2}\z",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly UTF8Encoding Utf8NoBom = new(false);

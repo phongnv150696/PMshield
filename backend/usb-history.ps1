@@ -11,7 +11,7 @@ function Get-USBHistory([switch]$SkipLastConnected) {
     $enumRoot = 'HKLM:\SYSTEM\CurrentControlSet\Enum'
     $localContainer = [guid]'00000000-0000-0000-ffff-ffffffffffff'
     $deviceInfo = @{}
-    $inventoryIds = @($usbDevices.InstanceId + $diskDevices.InstanceId | Where-Object { $_ })
+    $inventoryIds = @(($usbDevices + $diskDevices).InstanceId | Where-Object { $_ })
     if ($inventoryIds.Count -gt 0) {
         $keys = @('Parent', 'ContainerId', 'InLocalMachineContainer', 'Capabilities',
             'RemovalPolicy', 'BusReportedDeviceDesc') | ForEach-Object { "DEVPKEY_Device_$_" }
@@ -82,20 +82,18 @@ function Get-USBHistory([switch]$SkipLastConnected) {
 
     $sdDisks = @{}
     $mmcDisks = @{}
-    if (-not $SkipLastConnected) {
-        # The storage bus is useful when a PCIe SD reader exposes the card as SCSI.
-        foreach ($disk in Get-Disk -ErrorAction SilentlyContinue) {
-            if ($disk.BusType -notin 'SD', 'MMC' -or $disk.Path -notmatch '^\\\\\?\\([^#]+)#([^#]+)#([^#]+)#') { continue }
-            $id = '{0}\{1}\{2}' -f $Matches[1], $Matches[2], $Matches[3]
-            if ($disk.BusType -eq 'SD') { $sdDisks[$id] = $true }
-            else { $mmcDisks[$id] = $true }
-        }
+    # The storage bus is useful when a PCIe SD reader exposes the card as SCSI.
+    foreach ($disk in Get-Disk -ErrorAction SilentlyContinue) {
+        if ($disk.BusType -notin 'SD', 'MMC' -or $disk.Path -notmatch '^\\\\\?\\([^#]+)#([^#]+)#([^#]+)#') { continue }
+        $id = '{0}\{1}\{2}' -f $Matches[1], $Matches[2], $Matches[3]
+        if ($disk.BusType -eq 'SD') { $sdDisks[$id] = $true }
+        else { $mmcDisks[$id] = $true }
+    }
 
-        foreach ($reader in $pnpDevices | Where-Object {
-            $_.Class -in 'SDHost', 'MTD' -and $_.FriendlyName -match '(?i)\b(?:Card\s*Reader|SD/MMC|SD\s+Host)\b'
-        }) {
-            $rows.Add((New-USBHistoryRow $reader $reader.FriendlyName 'Đầu đọc SD/microSD' $false))
-        }
+    foreach ($reader in $pnpDevices | Where-Object {
+        $_.Class -in 'SDHost', 'MTD' -and $_.FriendlyName -match '(?i)\b(?:Card\s*Reader|SD/MMC|SD\s+Host)\b'
+    }) {
+        $rows.Add((New-USBHistoryRow $reader $reader.FriendlyName 'Đầu đọc SD/microSD' $false))
     }
 
     foreach ($device in $diskDevices) {
@@ -103,11 +101,11 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         $info = $deviceInfo[$id]
         $name = $device.FriendlyName
         $identity = ($id + ' ' + $name).Replace('_', ' ')
-        if (-not $SkipLastConnected -and -not $mmcDisks.ContainsKey($id) -and
+        if (-not $mmcDisks.ContainsKey($id) -and
             ($sdDisks.ContainsKey($id) -or
             ($id -match '^(?:SD|SDSTOR)\\' -and $identity -notmatch '\b(?:EMMC|MMC)\b'))) {
             if (-not $name) { $name = 'Thẻ nhớ' }
-            $rows.Add((New-USBHistoryRow $device $name 'Thẻ SD/microSD' $true -ReadOnly))
+            $rows.Add((New-USBHistoryRow $device $name 'Thẻ SD/microSD' $true))
             continue
         }
         if ($id -notmatch '^(USBSTOR|SCSI)\\DISK' -or $info.InLocalMachineContainer -eq $true) { continue }
@@ -179,7 +177,7 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         }
         if (-not $name) { $name = $props.DeviceDesc -replace '^.*%;', '' }
         if (-not $name) { $name = 'Thiết bị USB' }
-        $rows.Add((New-USBHistoryRow $device $name $type ($isMassStorage -and -not $isCardReader) $isHub))
+        $rows.Add((New-USBHistoryRow $device $name $type ($isMassStorage -and -not $isCardReader)))
     }
 
     if (-not $SkipLastConnected -and $rows.Count -gt 0) {
@@ -226,17 +224,18 @@ function Get-ActiveHdmiDisplays {
     }
 }
 
-function New-USBHistoryRow($Device, [string]$Name, [string]$Type, [bool]$IsStorage, [bool]$IsInfrastructure = $false, [switch]$ReadOnly) {
-    $validId = $Device.InstanceID -match '^(?:(?:USBSTOR|SCSI)\\DISK[A-Z0-9_&.+-]*|USB\\VID_[A-F0-9]{4}&PID_[A-F0-9]{4}[A-Z0-9_&.+-]*)\\[A-Z0-9_&.+-]+$'
+function New-USBHistoryRow($Device, [string]$Name, [string]$Type, [bool]$IsStorage) {
+    # Accept printable PnP ID segments, including ':' in USB serials, without quotes or separators.
+    # Device eligibility comes from the inventory, not from the shape of the ID.
+    $validId = $Device.InstanceID -match '\A[A-Z0-9_]+(?:\\[!-~-[\x22,\\]]+){2}\z'
     [pscustomobject]@{
         InstanceID = $Device.InstanceId
         DeviceClass = $Device.Class
         FriendlyName = $Name
         Type = $Type
         IsStorage = $IsStorage
-        IsInfrastructure = $IsInfrastructure
         Present = $Device.Present
-        CanDelete = $validId -and -not $ReadOnly -and -not $IsInfrastructure -and $Device.Present -eq $false
+        CanDelete = $validId -and $Device.Present -eq $false
         LastConnected = $null
     }
 }
@@ -250,12 +249,13 @@ function Remove-USBHistoryEntries([string[]]$InstanceIds) {
     $removed = [System.Collections.Generic.List[string]]::new()
     $skipped = [System.Collections.Generic.List[object]]::new()
     foreach ($id in ($InstanceIds | Select-Object -Unique)) {
-        $reason = 'Mục không còn trong danh sách, đang kết nối hoặc được Windows bảo vệ.'
+        $reason = 'Mục không còn đủ điều kiện xóa. Hãy quét lại để kiểm tra trạng thái kết nối.'
         if ($id -and $eligible.ContainsKey($id)) {
             $device = $eligible[$id]
             # Recheck the exact device just before removal, in case it was reconnected.
-            $current = Get-PnpDevice -InstanceId $device.InstanceID -ErrorAction SilentlyContinue
-            if ($current.InstanceId -eq $device.InstanceID -and $current.Class -eq $device.DeviceClass -and $current.Present -eq $false) {
+            $current = @(Get-PnpDevice -InstanceId $device.InstanceID -ErrorAction SilentlyContinue |
+                Where-Object InstanceId -eq $device.InstanceID)
+            if ($current.Count -eq 1 -and $current[0].Class -eq $device.DeviceClass -and $current[0].Present -eq $false) {
                 try {
                     $process = Start-Process -FilePath "$env:SystemRoot\System32\pnputil.exe" `
                         -ArgumentList @('/remove-device', $device.InstanceID) -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop

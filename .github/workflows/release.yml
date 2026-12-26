@@ -309,7 +309,7 @@ jobs:
           3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
 
           ### Thay đổi
-          - Quét thiết bị qua cổng USB/USB-C bên ngoài, đầu đọc và thẻ SD/microSD; hiển thị màn hình HDMI đang hoạt động. Bỏ qua các linh kiện dùng USB nội bộ.
+          - Cho phép xóa bản ghi thiết bị ngoại vi đã ngắt kết nối, kể cả USB JTAG/serial, hub USB và các mục SD/microSD có trong danh sách. Thiết bị đang kết nối không thể chọn để xóa.
 
           ### Kiểm tra toàn vẹn
           So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng
