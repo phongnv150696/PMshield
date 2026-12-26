@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -21,9 +22,9 @@ public sealed record UpdateCheckResult(
 /// <summary>Kiểm tra và tải bản cập nhật từ GitHub Releases (file .exe).</summary>
 public sealed class UpdateService
 {
-    // TODO: Thay YOUR_GITHUB_USERNAME bằng tên tài khoản hoặc tổ chức GitHub của bạn.
     private const string GitHubOwner = "phongnv150696";
     private const string GitHubRepo = "PMshield";
+    private const string ReleaseUrl = $"https://github.com/{GitHubOwner}/{GitHubRepo}/releases";
 
     private static readonly HttpClient Http = CreateHttpClient();
 
@@ -31,7 +32,6 @@ public sealed class UpdateService
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PMshield", "1.0"));
-        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
     }
 
@@ -48,7 +48,12 @@ public sealed class UpdateService
         try
         {
             var url = $"https://api.github.com/repos/{GitHubOwner}/{GitHubRepo}/releases/latest";
-            using var response = await Http.GetAsync(url, ct);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            using var response = await Http.SendAsync(request, ct);
+            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+                return await CheckReleasePageAsync(current, response.StatusCode, ct);
+
             if (!response.IsSuccessStatusCode)
             {
                 return new UpdateCheckResult(false, current, null, null, null, null,
@@ -123,6 +128,48 @@ public sealed class UpdateService
             return new UpdateCheckResult(false, current, null, null, null, null,
                 "Không thể kết nối tới GitHub để kiểm tra cập nhật.");
         }
+    }
+
+    private static async Task<UpdateCheckResult> CheckReleasePageAsync(
+        Version current, HttpStatusCode apiStatus, CancellationToken ct)
+    {
+        // The public release page does not use GitHub's REST API quota.
+        using var page = await Http.GetAsync($"{ReleaseUrl}/latest", HttpCompletionOption.ResponseHeadersRead, ct);
+        var releaseUri = page.RequestMessage?.RequestUri;
+        var tagPrefix = new Uri($"{ReleaseUrl}/tag/");
+        if (!page.IsSuccessStatusCode || releaseUri is null || !tagPrefix.IsBaseOf(releaseUri))
+        {
+            return new(false, current, null, null, null, null,
+                $"Không thể kiểm tra cập nhật qua GitHub (API HTTP {(int)apiStatus}).");
+        }
+
+        var tag = releaseUri.AbsolutePath[tagPrefix.AbsolutePath.Length..];
+        if (!tag.StartsWith('v') || !Version.TryParse(tag[1..], out var latest) ||
+            latest.Build < 0 || latest.Revision != -1 || tag != $"v{latest}")
+        {
+            return new(false, current, null, null, null, null,
+                "Không đọc được phiên bản từ trang phát hành GitHub.");
+        }
+
+        if (latest <= current) return new(false, current, latest, null, null, null);
+
+        using var assets = await Http.GetAsync($"{ReleaseUrl}/expanded_assets/{tag}", ct);
+        if (!assets.IsSuccessStatusCode)
+        {
+            return new(false, current, latest, null, null, null,
+                $"Không thể đọc tệp cập nhật trên GitHub (HTTP {(int)assets.StatusCode}).");
+        }
+
+        string html = await assets.Content.ReadAsStringAsync(ct);
+        foreach (string fileName in new[] { $"PMshield-Setup-{latest}.exe", $"PMshield-{latest}-win-x64.zip" })
+        {
+            string path = $"/{GitHubOwner}/{GitHubRepo}/releases/download/{tag}/{fileName}";
+            if (html.Contains($"href=\"{path}\"", StringComparison.Ordinal))
+                return new(true, current, latest, $"PMshield {latest}", $"https://github.com{path}", fileName);
+        }
+
+        return new(false, current, latest, null, null, null,
+            "Bản phát hành mới chưa đính kèm tệp cập nhật (.zip hoặc .exe).");
     }
 
     public async Task<string> DownloadUpdateAsync(string downloadUrl, string fileName, CancellationToken ct = default)

@@ -397,7 +397,7 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         IsEnabled = false;
-        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.12";
+        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.13";
         try
         {
             await stopTask;

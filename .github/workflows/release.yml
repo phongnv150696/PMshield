@@ -310,7 +310,7 @@ jobs:
 
           ### Thay đổi
           - Kiểm tra an toàn máy hiển thị đường dẫn tệp chạy khi Windows cung cấp. Bấm đúp vào ô để đọc và sao chép nội dung đầy đủ.
-          - Giữ tên cột khi cuộn qua bảng dài và dành thêm chỗ cho nội dung ở bảng Lỗi ứng dụng.
+          - Kiểm tra cập nhật qua trang phát hành nếu GitHub giới hạn lượt truy vấn API.
 
           ### Kiểm tra toàn vẹn
           So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng
