@@ -79,17 +79,18 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         $isPrinter = $device.Class -in 'Printer', 'PrintQueue', 'USBPrint' -or $classes.Printer -or
             $service -in 'USBPRINT', 'DOT4USB' -or $props.CompatibleIDs -match '^USB\\CLASS_07(?:&|$)'
         $isHub = $service -in 'USBHUB', 'USBHUB3' -or $props.CompatibleIDs -match '^USB\\CLASS_09(?:&|$)'
-        # USBSTOR / UASPStor are drivers for attached storage devices, not host controllers.
+        # CCID smart-card readers (class 0B) are distinct from USB mass storage (class 08).
+        $isSmartCardReader = $device.Class -eq 'SmartCardReader' -or $props.CompatibleIDs -match '^USB\\CLASS_0B(?:&|$)'
         $nameForClassification = (($device.FriendlyName, $props.DeviceDesc, $props.CompatibleIDs) -join ' ')
         $isPhone = $device.Class -eq 'WPD' -or $service -eq 'WUDFWpdMtp' -or
             $nameForClassification -match '(?i)Android|MTP|Portable Device|Phone|Smartphone|Galaxy|Pixel'
-        $isMassStorage = -not $isPhone -and ($service -in 'USBSTOR', 'UASPStor' -or
-            ($props.CompatibleIDs -match '^USB\\CLASS_08(?:&|$)') -or
-            ($props.DeviceDesc -match 'Mass Storage|USB Mass Storage|Flash Drive|Disk Drive|Thumb Drive|Pen Drive|Memory Card|Card Reader'))
+        $isMassStorage = -not ($isSmartCardReader -or $isPhone) -and
+            ($service -in 'USBSTOR', 'UASPStor' -or $props.CompatibleIDs -match '^USB\\CLASS_08(?:&|$)')
         $isController = $service -in 'USBXHCI', 'USBEHCI', 'USBOHCI', 'USBUHCI'
-        $type = if ($isPhone) { 'Dien thoai / Android (MTP)' }
-        elseif ($isHub) { 'Hub USB' }
-        elseif ($isMassStorage) { 'Ổ cứng' }
+        $type = if ($isHub) { 'Hub USB' }
+        elseif ($isSmartCardReader) { 'Đầu đọc thẻ thông minh' }
+        elseif ($isPhone) { 'Dien thoai / Android (MTP)' }
+        elseif ($isMassStorage) { 'Lưu trữ USB' }
         elseif ($isController) { 'Điều khiển USB' }
         elseif ($isPrinter) { 'Máy in' }
         elseif ($isMouse -and $isKeyboard) { 'Chuột/bàn phím' }

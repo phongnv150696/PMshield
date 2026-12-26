@@ -58,7 +58,7 @@
                                 <TextBlock Text="PMshield" FontSize="42" FontWeight="Bold" Foreground="{DynamicResource TextDark}"
                                            FontFamily="{StaticResource LogoFontFamily}"
                                            VerticalAlignment="Center" />
-                                <TextBlock x:Name="VersionText" Text="v0.5.5" FontSize="14" FontWeight="SemiBold"
+                                <TextBlock x:Name="VersionText" Text="v0.5.6" FontSize="14" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextGray}" Margin="8,2,0,0" VerticalAlignment="Center" />
                                 <TextBlock x:Name="EditionText" Text="Free" FontSize="14" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextGray}" Margin="8,2,0,0" VerticalAlignment="Center" />

@@ -309,7 +309,7 @@ jobs:
           3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
 
           ### Thay đổi
-          - Chỉ hiển thị Lịch sắp tới, Lần gần nhất và Kết quả trong **Lên lịch quét**. Đã bỏ ô tóm tắt khỏi các tab USB, WiFi và Hoạt động.
+          - Phân loại đúng đầu đọc thẻ thông minh USB (CCID); không còn hiển thị nhầm thành ổ cứng.
 
           ### Kiểm tra toàn vẹn
           So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng

@@ -13,9 +13,9 @@
     <Product>PMshield</Product>
     <AssemblyTitle>PMshield</AssemblyTitle>
     <Description>PMshield - Bảo vệ dữ liệu và khôi phục tệp (bản .NET)</Description>
-    <Version>0.5.5</Version>
-    <FileVersion>0.5.5.0</FileVersion>
-    <InformationalVersion>0.5.5</InformationalVersion>
+    <Version>0.5.6</Version>
+    <FileVersion>0.5.6.0</FileVersion>
+    <InformationalVersion>0.5.6</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
