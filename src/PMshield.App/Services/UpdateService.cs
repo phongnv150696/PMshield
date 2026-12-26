@@ -20,7 +20,7 @@ public sealed record UpdateCheckResult(
 public sealed class UpdateService
 {
     // TODO: Thay YOUR_GITHUB_USERNAME bằng tên tài khoản hoặc tổ chức GitHub của bạn.
-    private const string GitHubOwner = "YOUR_GITHUB_USERNAME";
+    private const string GitHubOwner = "phongnv150696";
     private const string GitHubRepo = "PMshield";
 
     private static readonly HttpClient Http = CreateHttpClient();
@@ -42,11 +42,6 @@ public sealed class UpdateService
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken ct = default)
     {
         var current = GetCurrentVersion();
-        if (GitHubOwner == "YOUR_GITHUB_USERNAME")
-        {
-            return new UpdateCheckResult(false, current, null, null, null, null,
-                "Chưa cấu hình tên tài khoản GitHub trong UpdateService.cs.");
-        }
 
         try
         {

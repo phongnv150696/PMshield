@@ -289,10 +289,10 @@ public sealed class HistoryScheduler
             }
 
             Regex pattern = scope == "wifi" ? WifiIdPattern : UsbIdPattern;
-            if (hasNull || ids.Count == 0 || ids.Count > MaxIds ||
+            if (hasNull || ids.Count > MaxIds ||
                 ids.Any(id => id.Length > MaxIdLength || !pattern.IsMatch(id)))
             {
-                throw new ScheduleFormatException("Hãy chọn lại các mục đủ điều kiện trong danh sách trước khi lưu lịch xóa.");
+                throw new ScheduleFormatException("Danh sách mục xóa không hợp lệ.");
             }
         }
 
@@ -567,7 +567,8 @@ public sealed class HistoryScheduler
         if (scope == "wifi")
         {
             List<WifiHistoryEntry> eligible = wifiRows!
-                .Where(row => row.CanDelete && targetIds.Contains(row.Id) && row.Kind == "saved")
+                .Where(row => row.CanDelete && row.Kind == "saved" &&
+                              (targetIds.Count == 0 || targetIds.Contains(row.Id)))
                 .ToList();
             if (eligible.Count == 0)
                 return new ScheduledHistoryRunResult
@@ -600,7 +601,8 @@ public sealed class HistoryScheduler
         else
         {
             List<UsbHistoryEntry> eligible = usbRows!
-                .Where(row => row.CanDelete && targetIds.Contains(row.InstanceId) && !row.Present)
+                .Where(row => row.CanDelete && !row.Present &&
+                              (targetIds.Count == 0 || targetIds.Contains(row.InstanceId)))
                 .ToList();
             if (eligible.Count == 0)
                 return new ScheduledHistoryRunResult

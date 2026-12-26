@@ -164,12 +164,18 @@ try {
         }
         $resp = @{ ok = $true; results = @($results) }
     } elseif ($action -eq 'delete') {
-        $exclusions = @()
+        $commonExclusions = @()
         foreach ($ex in @($req.exclusions)) {
             $n = Normalize-RegPath ([string]$ex)
-            if ($n) { $exclusions += $n }
+            if ($n) { $commonExclusions += $n }
         }
         foreach ($it in @($req.items)) {
+            $exclusions = $commonExclusions
+            foreach ($ex in @($it.exclusions)) {
+                if (-not $ex) { continue }
+                $n = Normalize-RegPath ([string]$ex)
+                if ($n) { $exclusions += $n }
+            }
             $itemPath = [string]$it.path
             $valueName = $it.value
             $norm = Normalize-RegPath $itemPath

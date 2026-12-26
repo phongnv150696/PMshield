@@ -55,43 +55,10 @@ public partial class ScheduleDialog : Window
 
         string label = HistoryScheduleStatus.ScopeLabel(scope);
         Title = "Lên lịch " + label;
-        HeadingText.Text = "Lên lịch " + label;
 
         CadenceCombo.SelectedIndex = _existing?.Cadence switch { "weekly" => 1, "logon" => 2, _ => 0 };
         WeekdayCombo.SelectedIndex = WeekdayIndex(_existing?.Weekday ?? 1);
-        TimeBox.Text = string.IsNullOrEmpty(_existing?.Time) ? "20:00" : _existing.Time;
-        ActionCombo.SelectedIndex = _existing?.Action == "delete" ? 1 : 0;
-        DeleteNoteText.Text = scope switch
-        {
-            "wifi" => WifiDeleteNote,
-            "usb" => UsbDeleteNote,
-            _ => "Xóa lịch sử tệp gần đây, Mở/Lưu và hộp thoại Run của tài khoản này.",
-        };
-        if (scope == "activity")
-        {
-            DeleteActionOption.Content = "Xóa lịch sử cá nhân";
-            TargetLabel.Visibility = Visibility.Collapsed;
-            TargetCombo.Visibility = Visibility.Collapsed;
-            ApproveCheck.Content = "Tôi đồng ý xóa tự động lịch sử hoạt động cá nhân.";
-            System.Windows.Automation.AutomationProperties.SetName(ApproveCheck, (string)ApproveCheck.Content);
-        }
-
-        TargetCombo.Items.Clear();
-        if (_existing is { Ids.Count: > 0 })
-        {
-            AddTargetOption($"Giữ {_existing.Ids.Count} mục đã lưu trong lịch", "existing");
-        }
-        if (_targets.Count > 0)
-        {
-            AddTargetOption($"Dùng {_targets.Count} mục đang chọn", "selection");
-        }
-        if (TargetCombo.Items.Count == 0)
-        {
-            AddTargetOption($"Vào trang Lịch sử {label} để chọn mục đủ điều kiện", "");
-        }
-        TargetCombo.SelectedIndex = 0;
-
-        ApproveCheck.IsChecked = false;
+        SetTimeSelection(_existing?.Time);
         StopButton.Visibility = _existing is not null ? Visibility.Visible : Visibility.Collapsed;
         MessageText.Visibility = Visibility.Collapsed;
 
@@ -101,10 +68,59 @@ public partial class ScheduleDialog : Window
         Loaded += (_, _) => CadenceCombo.Focus();
     }
 
-    private static int WeekdayIndex(int weekday) => weekday == 0 ? 6 : Math.Clamp(weekday, 1, 6) - 1;
+    private void SetTimeSelection(string? storedTime)
+    {
+        if (!DateTime.TryParseExact(storedTime, "HH:mm", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime parsed))
+        {
+            parsed = DateTime.Today.AddHours(20);
+        }
 
-    private void AddTargetOption(string text, string value) =>
-        TargetCombo.Items.Add(new ComboBoxItem { Content = text, Tag = value });
+        TimeHourBox.Text = parsed.Hour.ToString("00", CultureInfo.InvariantCulture);
+        TimeMinuteBox.Text = parsed.Minute.ToString("00", CultureInfo.InvariantCulture);
+    }
+
+    private bool TryGetTime(out string? time, out string? error)
+    {
+        time = null;
+        error = null;
+        string hourText = TimeHourBox.Text.Trim();
+        string minuteText = TimeMinuteBox.Text.Trim();
+        if (!int.TryParse(hourText, NumberStyles.None, CultureInfo.InvariantCulture, out int hour) || hour < 0 || hour > 23)
+        {
+            error = "Giờ phải là số từ 00 đến 23.";
+            return false;
+        }
+        if (!int.TryParse(minuteText, NumberStyles.None, CultureInfo.InvariantCulture, out int minute) || minute < 0 || minute > 59)
+        {
+            error = "Phút phải là số từ 00 đến 59.";
+            return false;
+        }
+        time = $"{hour:00}:{minute:00}";
+        return true;
+    }
+
+    private void TimeBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = !char.IsAsciiDigit(e.Text.Length > 0 ? e.Text[0] : '\0') || e.Text.Length != 1;
+    }
+
+    private void TimeBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || sender is not TextBox box) return;
+        e.Handled = true;
+        if (box == TimeHourBox)
+        {
+            TimeMinuteBox.Focus();
+            TimeMinuteBox.SelectAll();
+        }
+        else
+        {
+            SaveButton.Focus();
+        }
+    }
+
+    private static int WeekdayIndex(int weekday) => weekday == 0 ? 6 : Math.Clamp(weekday, 1, 6) - 1;
 
     private static string? SelectedTag(ComboBox combo) =>
         (combo.SelectedItem as ComboBoxItem)?.Tag as string;
@@ -119,25 +135,14 @@ public partial class ScheduleDialog : Window
     {
         if (_initializing) return;
 
-        bool deleting = SelectedTag(ActionCombo) == "delete";
         string? cadence = SelectedTag(CadenceCombo);
         bool atLogon = cadence == "logon";
-        bool activity = _scope == "activity";
         bool usbLogon = atLogon && _scope == "usb";
         WeekdayField.Visibility = cadence == "weekly" ? Visibility.Visible : Visibility.Collapsed;
         TimeField.Visibility = atLogon ? Visibility.Collapsed : Visibility.Visible;
-        PermissionText.Visibility = usbLogon && deleting ? Visibility.Visible : Visibility.Collapsed;
+        PermissionText.Visibility = usbLogon ? Visibility.Visible : Visibility.Collapsed;
         PermissionText.Text = "Để bật, sửa hoặc tắt lịch xóa USB khi đăng nhập, mở bản PMshield cài trong Program Files bằng quyền quản trị.";
-        DeletePanel.Visibility = deleting ? Visibility.Visible : Visibility.Collapsed;
-
-        string targetValue = SelectedTag(TargetCombo) ?? "";
-        bool showTargets = deleting && !activity && targetValue == "selection" && _targets.Count > 0;
-        TargetList.ItemsSource = showTargets ? _targets.Select(target => target.Label).ToList() : null;
-        TargetListBorder.Visibility = showTargets ? Visibility.Visible : Visibility.Collapsed;
-
-        ApproveCheck.IsEnabled = !_saving && deleting;
-        SaveButton.IsEnabled = !_saving &&
-            (!deleting || ((activity || targetValue.Length > 0) && ApproveCheck.IsChecked == true));
+        SaveButton.IsEnabled = !_saving;
     }
 
     private void SetSaving(bool saving)
@@ -145,12 +150,10 @@ public partial class ScheduleDialog : Window
         _saving = saving;
         CadenceCombo.IsEnabled = !saving;
         WeekdayCombo.IsEnabled = !saving;
-        TimeBox.IsEnabled = !saving;
-        ActionCombo.IsEnabled = !saving;
-        TargetCombo.IsEnabled = !saving;
+        TimeHourBox.IsEnabled = !saving;
+        TimeMinuteBox.IsEnabled = !saving;
         StopButton.IsEnabled = !saving;
         CancelButton.IsEnabled = !saving;
-        CloseButton.IsEnabled = !saving;
         UpdateForm();
     }
 
@@ -158,20 +161,23 @@ public partial class ScheduleDialog : Window
     {
         if (_saving) return;
 
-        string action = SelectedTag(ActionCombo) ?? "";
-        string chosen = SelectedTag(TargetCombo) ?? "";
-        IReadOnlyList<string> ids = chosen == "existing"
-            ? _existing?.Ids ?? Array.Empty<string>()
-            : _targets.Select(target => target.Id).ToList();
         if (!turnOff && !SaveButton.IsEnabled) return;
+
+        if (!TryGetTime(out string? time, out string? error))
+        {
+            MessageText.Text = error ?? "Giờ không hợp lệ.";
+            MessageText.Visibility = Visibility.Visible;
+            return;
+        }
+        string selectedTime = time!;
 
         HistoryScheduleInput? input = turnOff ? null : new HistoryScheduleInput
         {
             Cadence = SelectedTag(CadenceCombo) ?? "",
             Weekday = SelectedWeekday(),
-            Time = TimeBox.Text.Trim(),
-            Action = action,
-            Ids = ids,
+            Time = selectedTime,
+            Action = "delete",
+            Ids = Array.Empty<string>(),
         };
 
         SetSaving(true);
@@ -193,27 +199,6 @@ public partial class ScheduleDialog : Window
     }
 
     private void Cadence_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializing) return;
-        ApproveCheck.IsChecked = false;
-        UpdateForm();
-    }
-
-    private void Action_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializing) return;
-        ApproveCheck.IsChecked = false;
-        UpdateForm();
-    }
-
-    private void Target_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_initializing) return;
-        ApproveCheck.IsChecked = false;
-        UpdateForm();
-    }
-
-    private void Approve_Changed(object sender, RoutedEventArgs e)
     {
         if (_initializing) return;
         UpdateForm();

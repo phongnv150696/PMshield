@@ -3,37 +3,71 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:PMshield.App.Views"
         Title="PMshield"
-        Height="720" Width="1180" MinHeight="600" MinWidth="960"
-        Background="{DynamicResource WorkspaceBg}" Foreground="{DynamicResource TextDark}" WindowStartupLocation="CenterScreen"
+        Height="760" Width="1220" MinHeight="600" MinWidth="960"
+        Background="{DynamicResource WorkspaceBg}" Foreground="{DynamicResource TextDark}"
+        FontFamily="Segoe UI" WindowStartupLocation="CenterScreen"
         Icon="Assets/pmshield.ico"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display">
     <Window.Resources>
+        <Geometry x:Key="HexNetwork">
+            M96,55 L128,0 H192 L224,55 L192,110 H128 Z
+            M224,55 H288 L320,110 L288,165 H224 L192,110
+            M320,110 H384 L416,165 L384,220 H320 L288,165
+            M416,165 H480 L512,220 L480,275 H416 L384,220
+            M512,220 H576 L608,275 L576,330 H512 L480,275
+            M96,55 H32 L0,110 L32,165 H96 L128,110
+            M96,165 L128,220 H192 L224,165
+            M192,220 L224,275 H288 L320,220
+            M288,275 L320,330 H384 L416,275
+            M384,330 L416,385 H480 L512,330
+            M288,55 L320,0 H384 L416,55 L384,110
+            M416,55 H480 L512,110 L480,165
+            M512,110 H576 L608,165 L576,220
+            M608,165 H672 M608,275 H672
+        </Geometry>
+        <Geometry x:Key="HexHighlights">
+            M224,55 H288 L320,110 H384 M416,165 H480 L512,220 H576 L608,275
+            M224,275 H288 L320,330 H384
+        </Geometry>
+
         <Style x:Key="NavItemStyle" TargetType="ListBoxItem">
             <Setter Property="Height" Value="44" />
             <Setter Property="Margin" Value="0,0,0,4" />
-            <Setter Property="Foreground" Value="#B7CCD1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextGray}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="NavChrome" Background="Transparent" CornerRadius="8" Padding="12,0">
-                            <ContentPresenter VerticalAlignment="Center" />
+                        <Border x:Name="NavChrome" Background="Transparent" BorderBrush="Transparent"
+                                BorderThickness="1" CornerRadius="10">
+                            <Grid>
+                                <Border x:Name="SelectedMark" Width="3" Height="18" CornerRadius="2"
+                                        HorizontalAlignment="Left" Margin="4,0,0,0"
+                                        Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                                <ContentPresenter Margin="14,0,8,0" VerticalAlignment="Center" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="NavChrome" Property="Background" Value="#1A3540" />
+                                <Setter TargetName="NavChrome" Property="Background" Value="{DynamicResource RowHoverBg}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="NavChrome" Property="Background" Value="#0F766E" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter TargetName="NavChrome" Property="Background" Value="{DynamicResource TintBg}" />
+                                <Setter TargetName="NavChrome" Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+                                <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="NavChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="NavChrome" Property="Background" Value="Transparent" />
-                                <Setter Property="Opacity" Value="0.38" />
+                                <Setter Property="Opacity" Value="0.47" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -42,86 +76,56 @@
             </Setter>
         </Style>
 
-        <!-- Nút trạng thái bản quyền trên thanh đầu, cùng tông với badge của bản Electron -->
-        <Style x:Key="LicenseBadgeStyle" TargetType="Button">
-            <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="FontSize" Value="12" />
+        <Style x:Key="LicenseBadgeStyle" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#E2E8F0" />
-            <Setter Property="Background" Value="#1F2529" />
-            <Setter Property="BorderBrush" Value="#334155" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="12,4" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="BadgeChrome"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BadgeChrome" Property="Opacity" Value="0.86" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BadgeChrome" Property="Opacity" Value="0.72" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+            <Setter Property="Padding" Value="12,6" />
             <Style.Triggers>
                 <Trigger Property="Tag" Value="ok">
-                    <Setter Property="Background" Value="#0C2D2D" />
-                    <Setter Property="BorderBrush" Value="#30736B" />
-                    <Setter Property="Foreground" Value="#5EEAD4" />
+                    <Setter Property="Background" Value="{DynamicResource TintBg}" />
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                 </Trigger>
                 <Trigger Property="Tag" Value="bad">
-                    <Setter Property="Background" Value="#341B1E" />
-                    <Setter Property="BorderBrush" Value="#775456" />
-                    <Setter Property="Foreground" Value="#FCA5A5" />
+                    <Setter Property="Background" Value="{DynamicResource WarningBg}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarningBorder}" />
+                    <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <Grid Background="{DynamicResource WorkspaceGradient}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="52" />
+            <RowDefinition Height="66" />
             <RowDefinition Height="*" />
             <RowDefinition Height="28" />
         </Grid.RowDefinitions>
 
-        <!-- Thanh đầu: nền tối để logo và tên ứng dụng nổi bật -->
-        <Border Grid.Row="0" Background="{StaticResource HeaderBg}" BorderBrush="#1F2327" BorderThickness="0,0,0,1">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
-                    <Image Source="Assets/lgo.png" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="PMshield" FontFamily="Consolas" FontWeight="Bold" FontSize="32"
-                               Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
+        <Border Grid.Row="0" Background="{DynamicResource HeaderBg}"
+                BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Image Source="Assets/lgo.png" Width="40" Height="40" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="PMshield" FontWeight="Bold" FontSize="22"
+                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="EditionText" Text="Free" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextGray}" Margin="6,4,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <Button x:Name="ThemeToggleButton" Style="{StaticResource ThemeToggleStyle}"
-                            Margin="0,0,8,0" ToolTip="Chuyển sang giao diện tối"
-                            AutomationProperties.AutomationId="ThemeToggleButton"
-                            Click="ThemeToggle_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <Path x:Name="ThemeIcon" Width="16" Height="16" Stretch="Uniform"
-                                  Stroke="{Binding Foreground, ElementName=ThemeToggleButton}" StrokeThickness="1.6"
-                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                  VerticalAlignment="Center" />
-                            <TextBlock x:Name="ThemeLabel" Text="Giao diện tối" Margin="6,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- Icon-only toggle; the tooltip and automation name carry the action text. -->
+                    <Button x:Name="ThemeToggleButton" Style="{StaticResource ThemeToggleStyle}" Padding="0"
+                            Height="{Binding ActualHeight, ElementName=LicenseBadgeButton}"
+                            Width="{Binding ActualHeight, ElementName=LicenseBadgeButton}"
+                            Margin="0,0,10,0" ToolTip="Chuyển sang giao diện tối"
+                            AutomationProperties.AutomationId="ThemeToggleButton" Click="ThemeToggle_Click">
+                        <Path x:Name="ThemeIcon" Width="16" Height="16" Stretch="Uniform"
+                              Stroke="{Binding Foreground, ElementName=ThemeToggleButton}" StrokeThickness="1.6"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              VerticalAlignment="Center" />
                     </Button>
                     <Button x:Name="LicenseBadgeButton" Content="Giới thiệu" Style="{StaticResource LicenseBadgeStyle}"
                             VerticalAlignment="Center" ToolTip="Mở Giới thiệu và kích hoạt"
@@ -130,44 +134,84 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" ClipToBounds="True">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="188" />
+                <ColumnDefinition Width="208" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Border Grid.ColumnSpan="2" Background="{DynamicResource WorkspaceGlow}" IsHitTestVisible="False" />
 
-            <!-- Thanh điều hướng bên trái -->
-            <Border Grid.Column="0" Background="{StaticResource SidebarBg}">
-                <ListBox x:Name="NavList" Foreground="#B7CCD1"
-                         Background="Transparent" BorderThickness="0" Margin="10,12"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         ItemContainerStyle="{StaticResource NavItemStyle}"
-                         SelectionChanged="NavList_SelectionChanged">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Path Width="20" Height="20" Data="{Binding Icon}" Fill="Transparent"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                                      StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      StrokeLineJoin="Round" Stretch="Uniform" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Title}" Margin="12,0,0,0" FontSize="13" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+            <Viewbox Grid.Column="1" Width="590" Height="338" HorizontalAlignment="Right"
+                     VerticalAlignment="Top" Margin="0,-28,-34,0" IsHitTestVisible="False">
+                <Canvas Width="672" Height="385">
+                    <Canvas.OpacityMask>
+                        <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
+                            <GradientStop Color="Black" Offset=".13" />
+                            <GradientStop Color="#A0000000" Offset=".44" />
+                            <GradientStop Color="Transparent" Offset="1" />
+                        </LinearGradientBrush>
+                    </Canvas.OpacityMask>
+                    <Path Data="{StaticResource HexNetwork}" Stroke="{DynamicResource AccentBrush}"
+                          StrokeThickness="1" Opacity=".20" />
+                    <Path Data="{StaticResource HexHighlights}" Stroke="{DynamicResource AccentBrush}"
+                          StrokeThickness="6" Opacity=".35">
+                        <Path.Effect>
+                            <BlurEffect Radius="7" RenderingBias="Performance" />
+                        </Path.Effect>
+                    </Path>
+                    <Path Data="{StaticResource HexHighlights}" Stroke="{DynamicResource AccentBrush}"
+                          StrokeThickness="1" Opacity=".47" />
+                    <Ellipse Canvas.Left="381" Canvas.Top="107" Width="6" Height="6"
+                             Fill="{DynamicResource AccentBrush}" Opacity=".62" />
+                    <Ellipse Canvas.Left="509" Canvas.Top="217" Width="6" Height="6"
+                             Fill="{DynamicResource AccentBrush}" Opacity=".62" />
+                    <Ellipse Canvas.Left="285" Canvas.Top="272" Width="6" Height="6"
+                             Fill="{DynamicResource AccentBrush}" Opacity=".62" />
+                </Canvas>
+            </Viewbox>
+
+            <!-- The shadow sits behind the sidebar so controls keep native text rendering. -->
+            <Border Margin="14,16,0,16" CornerRadius="18" Background="{DynamicResource SidebarBg}"
+                    IsHitTestVisible="False">
+                <Border.Effect>
+                    <DropShadowEffect Color="#1A0910" BlurRadius="28" ShadowDepth="8" Opacity=".34"
+                                      RenderingBias="Performance" />
+                </Border.Effect>
+            </Border>
+            <Border Margin="14,16,0,16" Style="{StaticResource GlassCard}" Background="{DynamicResource SidebarBg}"
+                    Padding="8,15,8,8">
+                <DockPanel>
+                    <ListBox x:Name="NavList" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemContainerStyle="{StaticResource NavItemStyle}"
+                             SelectionChanged="NavList_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="18" Height="18" Data="{Binding Icon}"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                          StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round" Stretch="Uniform" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Title}" Margin="10,0,0,0" FontSize="13.5" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
             </Border>
 
-            <!-- Nội dung từng tab -->
-            <ContentControl Grid.Column="1" x:Name="PageHost" Background="{DynamicResource WorkspaceBg}" Focusable="False" />
+            <ContentControl Grid.Column="1" x:Name="PageHost" Background="Transparent" Focusable="False" />
         </Grid>
 
-        <!-- Thanh trạng thái dưới cùng -->
-        <Border Grid.Row="2" Background="{StaticResource HeaderBg}">
-            <TextBlock x:Name="StatusBarText" Text="Sẵn sàng  |  PMshield .NET (bản xem trước)"
-                       Foreground="#94A3B8" FontSize="11.5" VerticalAlignment="Center" Margin="16,0" />
+        <Border Grid.Row="2" Background="{DynamicResource HeaderBg}"
+                BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+                <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" />
+                <TextBlock x:Name="StatusBarText" Text="Sẵn sàng  |  PMshield v0.5.0"
+                           Foreground="{DynamicResource TextGray}" FontSize="11.5" />
+            </StackPanel>
         </Border>
 
-        <!-- Thông báo nổi (toast) phía trên toàn bộ cửa sổ -->
         <views:ToastHost x:Name="Toasts" Grid.Row="0" Grid.RowSpan="3"
                          HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,40" />
     </Grid>

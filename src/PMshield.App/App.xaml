@@ -3,30 +3,174 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:PMshield.App.Views">
     <Application.Resources>
-        <!-- Bảng màu đồng bộ với bản Electron -->
-        <SolidColorBrush x:Key="HeaderBg" Color="#0B1216" />
-        <SolidColorBrush x:Key="SidebarBg" Color="#10242C" />
-        <SolidColorBrush x:Key="WorkspaceBg" Color="#EEF2F3" />
-        <SolidColorBrush x:Key="CardBg" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="BorderSoft" Color="#D5DEE1" />
-        <SolidColorBrush x:Key="TextDark" Color="#14252C" />
-        <SolidColorBrush x:Key="TextGray" Color="#52666E" />
-        <SolidColorBrush x:Key="Accent" Color="#0F766E" />
-        <SolidColorBrush x:Key="SurfaceBg" Color="#F6F9F9" />
-        <SolidColorBrush x:Key="TintBg" Color="#E6F2F0" />
-        <SolidColorBrush x:Key="TintText" Color="#0B695F" />
-        <SolidColorBrush x:Key="RowHoverBg" Color="#F0F8F7" />
-        <SolidColorBrush x:Key="RowSelectedBg" Color="#CDEAE5" />
-        <SolidColorBrush x:Key="RowSelectedSoft" Color="#BFD8DF" />
+        <!-- Default light palette; MainWindow replaces these brushes for dark mode. -->
+        <LinearGradientBrush x:Key="HeaderBg" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FFFAF9" Offset="0" />
+            <GradientStop Color="#F7DEE3" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="DarkHeaderBg" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#24131A" Offset="0" />
+            <GradientStop Color="#451A27" Offset="1" />
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="SidebarBg" Color="#ECFFFAFA" />
+        <SolidColorBrush x:Key="WorkspaceBg" Color="#FAECEE" />
+        <SolidColorBrush x:Key="CardBg" Color="#FFF9FA" />
+        <SolidColorBrush x:Key="SurfaceBg" Color="#F7E5E8" />
+        <SolidColorBrush x:Key="BorderSoft" Color="#DAB8C0" />
+        <SolidColorBrush x:Key="TextDark" Color="#291820" />
+        <SolidColorBrush x:Key="TextGray" Color="#684B55" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#A6223C" />
+        <SolidColorBrush x:Key="TintBg" Color="#F6DCE2" />
+        <SolidColorBrush x:Key="TintText" Color="#931D37" />
+        <SolidColorBrush x:Key="RowHoverBg" Color="#FAE9ED" />
+        <SolidColorBrush x:Key="RowSelectedBg" Color="#F2D1DA" />
+        <SolidColorBrush x:Key="RowSelectedSoft" Color="#F5DBE2" />
         <SolidColorBrush x:Key="WarningBg" Color="#FFF2E5" />
         <SolidColorBrush x:Key="WarningBorder" Color="#F0D7B8" />
         <SolidColorBrush x:Key="WarningText" Color="#5F4A22" />
-        <SolidColorBrush x:Key="DangerText" Color="#B93A32" />
+        <SolidColorBrush x:Key="DangerText" Color="#AB353B" />
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#DDBAC4" />
+
+        <LinearGradientBrush x:Key="GlassBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#EDFFFFFF" Offset="0" />
+            <GradientStop Color="#DDFBECEF" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="DarkGlassBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#E3341B26" Offset="0" />
+            <GradientStop Color="#D923131A" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="WorkspaceGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFF8F8" Offset="0" />
+            <GradientStop Color="#F4DFE5" Offset="0.60" />
+            <GradientStop Color="#FBECEF" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="DarkWorkspaceGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#381621" Offset="0" />
+            <GradientStop Color="#201219" Offset="0.55" />
+            <GradientStop Color="#160F14" Offset="1" />
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="WorkspaceGlow" Center=".87,.16" GradientOrigin=".87,.16" RadiusX=".76" RadiusY=".84">
+            <GradientStop Color="#45E28C9C" Offset="0" />
+            <GradientStop Color="#00E28C9C" Offset="1" />
+        </RadialGradientBrush>
+        <RadialGradientBrush x:Key="DarkWorkspaceGlow" Center=".87,.16" GradientOrigin=".87,.16" RadiusX=".76" RadiusY=".84">
+            <GradientStop Color="#70A72848" Offset="0" />
+            <GradientStop Color="#24A72848" Offset=".56" />
+            <GradientStop Color="#00A72848" Offset="1" />
+        </RadialGradientBrush>
+        <LinearGradientBrush x:Key="PrimaryButtonBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#BC2545" Offset="0" />
+            <GradientStop Color="#85142E" Offset="1" />
+        </LinearGradientBrush>
+
+        <Style x:Key="GlassCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="18" />
+        </Style>
+
+        <!-- Separate shadow layer keeps WPF text and controls sharp. -->
+        <Style x:Key="GlassCardShadow" TargetType="Border">
+            <Setter Property="Background" Value="#80311B24" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Margin" Value="2,2,2,0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#1F0B12" BlurRadius="22" ShadowDepth="6" Opacity=".50"
+                                      RenderingBias="Performance" />
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <Style TargetType="TextBox">
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Background" Value="{DynamicResource CardBg}" />
             <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+        </Style>
+
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
+            <Setter Property="Padding" Value="9,6" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Option" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Option" Property="Background" Value="{DynamicResource TintBg}" />
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Option" Property="Background" Value="{DynamicResource RowSelectedBg}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Option" Property="Opacity" Value=".52" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource CardBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          ClickMode="Press" Focusable="False" Background="{TemplateBinding Background}"
+                                          BorderBrush="{TemplateBinding BorderBrush}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="1" CornerRadius="8" />
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter IsHitTestVisible="False" Margin="10,0,28,0" VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
+                            <Path IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  Margin="0,0,11,0" Data="M0,0 L4,4 L8,0"
+                                  Stroke="{DynamicResource TextGray}" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom" AllowsTransparency="True" Focusable="False">
+                                <Border Margin="0,3,0,3" Padding="4" CornerRadius="9" BorderThickness="1"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GlassBorderBrush}">
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" CanContentScroll="True"
+                                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value=".5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="ListBox">
@@ -48,7 +192,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7"
+                                CornerRadius="9"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
                         </Border>
@@ -75,9 +219,9 @@
         </Style>
 
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-            <Setter Property="Background" Value="#0F766E" />
+            <Setter Property="Background" Value="{StaticResource PrimaryButtonBrush}" />
             <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#0F766E" />
+            <Setter Property="BorderBrush" Value="#C75268" />
         </Style>
 
         <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
@@ -90,13 +234,13 @@
         <Style x:Key="RowDangerButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
             <Setter Property="Background" Value="{DynamicResource CardBg}" />
             <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
-            <Setter Property="BorderBrush" Value="#E7C3C0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Padding" Value="11,4" />
         </Style>
 
         <Style x:Key="TableHeaderText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="12.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextGray}" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -110,7 +254,10 @@
             <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
             <Style.Triggers>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource RowSelectedSoft}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -119,13 +266,15 @@
                       Viewport="0,0,4,1" ViewportUnits="Absolute"
                       Viewbox="0,0,4,1" ViewboxUnits="Absolute">
             <DrawingBrush.Drawing>
-                <GeometryDrawing Brush="#B9C8CC" Geometry="M0,0 H1 V1 H0 Z" />
+                <GeometryDrawing Brush="#66A87886" Geometry="M0,0 H1 V1 H0 Z" />
             </DrawingBrush.Drawing>
         </DrawingBrush>
 
         <Style x:Key="DataGridCellText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize" Value="13.5" />
             <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
 
         <Style x:Key="ResultGridRow" TargetType="DataGridRow">
@@ -134,10 +283,14 @@
         </Style>
 
         <Style x:Key="DataRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource ResultGridRow}">
-            <Setter Property="MinHeight" Value="46" />
+            <Setter Property="MinHeight" Value="38" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource RowHoverBg}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource RowSelectedSoft}" />
+                    <Setter Property="BorderThickness" Value="0" />
                 </Trigger>
                 <DataTrigger Binding="{Binding Chosen}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource RowSelectedSoft}" />
@@ -156,11 +309,14 @@
                     <Style TargetType="DataGridColumnHeader">
                         <Setter Property="Background" Value="{DynamicResource SurfaceBg}" />
                         <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
+                        <Setter Property="FontSize" Value="13" />
+                        <Setter Property="Padding" Value="8,4" />
                     </Style>
                 </Setter.Value>
             </Setter>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
             <Setter Property="RowStyle" Value="{StaticResource ResultGridRow}" />
+            <Setter Property="CellStyle" Value="{StaticResource ActionGridCell}" />
         </Style>
 
         <Style x:Key="ActionGridRow" TargetType="DataGridRow" BasedOn="{StaticResource ResultGridRow}">
@@ -217,9 +373,9 @@
         <Style x:Key="ThemeToggleStyle" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
             <Setter Property="Padding" Value="9,5" />
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Background" Value="#25363E" />
-            <Setter Property="BorderBrush" Value="#49606B" />
-            <Setter Property="Foreground" Value="#F1F5F9" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
         </Style>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Application.Resources>

@@ -68,6 +68,7 @@ class PathExpander {
     constructor(env) {
         this.env = env || process.env;
         this.vars = buildVarMap(this.env);
+        this.varKeys = [...this.vars.keys()].sort((a, b) => b.length - a.length);
         this.envLower = new Map();
         for (const k of Object.keys(this.env)) {
             if (this.env[k] !== undefined) this.envLower.set(k.toLowerCase(), String(this.env[k]));
@@ -77,8 +78,7 @@ class PathExpander {
     expandVariables(rawPath) {
         let p = String(rawPath || '');
         // 1) known Winapp2 aliases (case-insensitive, longest keys first so %ProgramFiles(x86)% wins)
-        const keys = Array.from(this.vars.keys()).sort((a, b) => b.length - a.length);
-        for (const key of keys) {
+        for (const key of this.varKeys) {
             if (!p.toLowerCase().includes(key)) continue;
             const val = this.vars.get(key);
             let out = '';

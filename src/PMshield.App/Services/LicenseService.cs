@@ -23,7 +23,7 @@ public sealed class LicenseService
     public const string InvalidKeyMessage = "Mã kích hoạt không hợp lệ hoặc dành cho máy khác.";
     public const string StorageErrorMessage = "Không thể lưu hoặc đọc trạng thái kích hoạt. Hãy liên hệ quản trị viên.";
 
-    private const int TrialDays = 30;
+    private const int TrialDays = 7;
     private const long DayMs = 86_400_000;
     private const long MaxSafeInteger = 9_007_199_254_740_991;
     private const int AlreadyExistsError = 183;

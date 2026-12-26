@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -29,6 +31,7 @@ public partial class CleanerView : UserControl
     {
         InitializeComponent();
         _ensureLicensed = ensureLicensed;
+        Rules.LoadingRow += (_, e) => e.Row.Header = e.Row.GetIndex() + 1;
         Rules.ActionSelectionChanged += SelectionChanged;
         _analysisDelay.Tick += AnalyzeSelection_Tick;
         Application.Current.Exit += (_, _) =>
@@ -42,10 +45,22 @@ public partial class CleanerView : UserControl
     private async void Scan_Click(object sender, RoutedEventArgs e) =>
         await RunAsync("Đang tìm ứng dụng đã cài đặt…", true, async token =>
         {
-            ClearPlan();
+            _plan = null;
             var catalog = await CatalogAsync(true, token);
-            SetCatalog(catalog, catalog.Entries.Where(rule => rule.Safe).Select(rule => rule.Id).ToHashSet());
-            await AnalyzeAsync(token);
+            SetCatalog(catalog, []);
+            if (_rules.Count == 0)
+            {
+                Status.Text = "Không tìm thấy mục dọn dẹp phù hợp.";
+                return;
+            }
+
+            Status.Text = "Đang phân tích dung lượng các mục…";
+            string[] allIds = _rules.Select(r => r.Id).ToArray();
+            Analysis allPlan = await AnalyzeRulesAsync(allIds, token);
+            ApplySummaries(allPlan);
+            Status.Text = allPlan.TotalFiles == 0 && allPlan.TotalRegs == 0
+                ? "Không tìm thấy tệp rác hoặc mục Registry cần dọn."
+                : $"Tìm thấy {allPlan.TotalFiles} tệp ({FormatBytes(allPlan.TotalBytes)}) và {allPlan.TotalRegs} mục Registry. Chọn mục cần dọn.";
         });
 
     private async void AnalyzeSelection_Tick(object? sender, EventArgs e)
@@ -66,7 +81,7 @@ public partial class CleanerView : UserControl
 
     private async Task AnalyzeAsync(CancellationToken token)
     {
-        ClearPlan();
+        _plan = null;
         int revision = _selectionRevision;
         string[] ids = _rules.Where(r => r.Chosen).Select(r => r.Id).ToArray();
         if (ids.Length == 0)
@@ -76,17 +91,11 @@ public partial class CleanerView : UserControl
         }
 
         Status.Text = "Đang phân tích các mục đã chọn…";
-        Analysis plan = await Call<Analysis>("analyze", token, (object)ids);
-        if (plan.Error is not null) throw new InvalidOperationException(plan.Error);
-        if (plan.Aborted) throw new InvalidOperationException("Phiên Winapp2 đã kết thúc. Hãy quét lại danh mục.");
+        Analysis plan = await AnalyzeRulesAsync(ids, token);
         // A newer selection already invalidated the previous preview and will be analyzed next.
         if (revision != _selectionRevision) return;
         _plan = plan;
-        foreach (Rule rule in _rules)
-        {
-            if (plan.Results.TryGetValue(rule.Id, out var result))
-                rule.Summary = $"{result.FileCount} tệp · {FormatBytes(result.Bytes)}";
-        }
+        ApplySummaries(plan);
         Status.Text = $"{ids.Length} mục đã chọn · {plan.TotalFiles} tệp · {plan.TotalRegs} mục Registry · {FormatBytes(plan.TotalBytes)} có thể giải phóng.";
     }
 
@@ -103,28 +112,51 @@ public partial class CleanerView : UserControl
         if (MessageBox.Show(Window.GetWindow(this), confirmation, "Xác nhận dọn dẹp",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
 
-        await RunAsync("Đang dọn theo bản xem trước…", false, async token =>
-        {
-            ClearPlan();
-            CleanResult result = await Call<CleanResult>("clean", token, planToken);
-            if (!result.Success) throw new InvalidOperationException(result.Error ?? "Winapp2 không hoàn tất dọn dẹp.");
-            foreach (Rule rule in _rules.Where(rule => result.CleanedIds.Contains(rule.Id))) rule.Chosen = false;
-            string summary = $"Đã xóa {result.DeletedFiles} tệp và {result.DeletedRegs} mục Registry, giải phóng {FormatBytes(result.FreedBytes)}. "
-                + $"Chưa xóa: {Math.Max(result.SkippedFiles, plan.TotalFiles - result.DeletedFiles)} tệp và "
-                + $"{Math.Max(0, plan.TotalRegs - result.DeletedRegs)} mục Registry.";
-            Status.Text = summary;
-            if (!_rules.Any(rule => rule.Chosen) || !await _ensureLicensed()) return;
+        await RunAsync("Đang dọn theo bản xem trước…", false, token => CleanAsync(plan, planToken, token));
+    }
 
-            try
-            {
-                await AnalyzeAsync(token);
-                Status.Text = $"{summary}\n{Status.Text}";
-            }
-            catch (Exception ex)
-            {
-                Status.Text = $"{summary}\nKhông cập nhật được bản xem trước: {ex.Message}";
-            }
-        });
+    private async Task CleanAsync(Analysis plan, string planToken, CancellationToken token)
+    {
+        _plan = null;
+        CleanResult result = await Call<CleanResult>("clean", token, planToken);
+        if (!result.Success) throw new InvalidOperationException(result.Error ?? "Winapp2 không hoàn tất dọn dẹp.");
+        foreach (Rule rule in _rules.Where(rule => result.CleanedIds.Contains(rule.Id))) rule.Chosen = false;
+        string summary = $"Đã xóa {result.DeletedFiles} tệp và {result.DeletedRegs} mục Registry, giải phóng {FormatBytes(result.FreedBytes)}. "
+            + $"Bỏ qua {result.SkippedFiles} tệp và {Math.Max(0, plan.TotalRegs - result.DeletedRegs)} mục Registry.";
+        if (result.SkipReasons is { } skipped)
+        {
+            var reasons = new List<string>();
+            if (skipped.Locked > 0) reasons.Add($"{skipped.Locked} tệp đang được sử dụng");
+            if (skipped.Changed > 0) reasons.Add($"{skipped.Changed} tệp đã thay đổi sau khi quét");
+            if (skipped.Denied > 0) reasons.Add($"{skipped.Denied} tệp bị từ chối quyền xóa");
+            if (skipped.Other > 0) reasons.Add($"{skipped.Other} tệp không còn khả dụng hoặc không thể xóa");
+            if (reasons.Count > 0) summary += $"\nLý do: {string.Join(", ", reasons)}.";
+        }
+
+        string[] analyzedIds = _rules.Where(rule => rule.Summary is not null).Select(rule => rule.Id).ToArray();
+        Status.Text = $"{summary}\nĐang cập nhật dung lượng…";
+        try
+        {
+            ApplySummaries(await AnalyzeRulesAsync(analyzedIds, token));
+        }
+        catch (Exception ex)
+        {
+            Status.Text = $"{summary}\nBảng vẫn hiển thị dung lượng trước khi dọn: {ex.Message}";
+            return;
+        }
+
+        Status.Text = summary;
+        if (!_rules.Any(rule => rule.Chosen) || !await _ensureLicensed()) return;
+
+        try
+        {
+            await AnalyzeAsync(token);
+            Status.Text = $"{summary}\n{Status.Text}";
+        }
+        catch (Exception ex)
+        {
+            Status.Text = $"{summary}\nKhông cập nhật được bản xem trước: {ex.Message}";
+        }
     }
 
     private async void Advanced_Click(object sender, RoutedEventArgs e) =>
@@ -154,12 +186,13 @@ public partial class CleanerView : UserControl
             if (dialog.ShowDialog() != true) { Status.Text = "Đã đóng tùy chọn."; return; }
             if (!await _ensureLicensed()) { Status.Text = "Bản quyền không cho phép lưu tùy chọn."; return; }
 
-            ClearPlan();
+            _plan = null;
             string[] updated = exclusions.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (!updated.SequenceEqual(settings.GlobalExclusions))
             {
                 var result = await Call<CommandResult>("setSettings", token, new { globalExclusions = updated });
                 if (!result.Success) throw new InvalidOperationException(result.Error);
+                ResetSummaries();
             }
             if (clearHistory.IsChecked == true)
             {
@@ -203,7 +236,7 @@ public partial class CleanerView : UserControl
             // Hủy tiến trình làm mất catalog/plan trong bộ nhớ của engine.
             _analysisDelay.Stop();
             SetCatalog(new Catalog(), []);
-            ClearPlan();
+            _plan = null;
             Status.Text = "Đã hủy. Hãy quét rác lại để tạo bản xem trước.";
         }
         catch (Exception ex) { Status.Text = ex.Message; }
@@ -229,8 +262,55 @@ public partial class CleanerView : UserControl
         _operation?.Cancel();
     }
 
-    private Task<T> Call<T>(string method, CancellationToken token, params object[] args) =>
-        _engine.CallAsync<T>(method, args, null, token);
+    private async Task<T> Call<T>(string method, CancellationToken token, params object[] args)
+    {
+        var clock = Stopwatch.StartNew();
+        long lastUpdate = -150;
+        int revision = _selectionRevision;
+        bool finished = false;
+        try
+        {
+            return await _engine.CallAsync<T>(method, args, update =>
+            {
+                long elapsed = clock.ElapsedMilliseconds;
+                if (elapsed - lastUpdate < 150) return;
+                string? message = FormatProgress(update);
+                if (message is null) return;
+                lastUpdate = elapsed;
+                _ = Dispatcher.InvokeAsync(() =>
+                {
+                    if (!finished && !token.IsCancellationRequested && revision == _selectionRevision)
+                        Status.Text = message;
+                }, DispatcherPriority.Background);
+            }, token);
+        }
+        finally
+        {
+            finished = true;
+        }
+    }
+
+    private static string? FormatProgress(JsonElement update)
+    {
+        string? phase = update.GetProperty("phase").GetString();
+        bool registry = update.TryGetProperty("step", out var step) && step.GetString() == "registry";
+        if (registry)
+        {
+            int done = update.GetProperty("done").GetInt32();
+            int total = update.GetProperty("total").GetInt32();
+            return phase == "clean"
+                ? $"Đang dọn Registry… {done}/{total} mục đã xử lý."
+                : $"Đang kiểm tra Registry… {done}/{total} mục.";
+        }
+
+        if (phase is not ("analyze" or "clean")) return null;
+        int index = update.GetProperty("index").GetInt32();
+        int count = update.GetProperty("total").GetInt32();
+        long bytes = update.GetProperty("bytes").GetInt64();
+        return phase == "clean"
+            ? $"Đang dọn mục {index}/{count}… Đã xóa {update.GetProperty("files").GetInt32()} tệp ({FormatBytes(bytes)})."
+            : $"Đang tính dung lượng mục {index}/{count}… {update.GetProperty("entryName").GetString()} ({FormatBytes(bytes)}).";
+    }
 
     private Task<Catalog> CatalogAsync(bool refresh, CancellationToken token) =>
         Call<Catalog>("loadCatalog", token, _includeAll, refresh);
@@ -240,15 +320,14 @@ public partial class CleanerView : UserControl
         _rules = catalog.Entries;
         foreach (Rule rule in _rules) rule.Chosen = selected.Contains(rule.Id);
         _view = CollectionViewSource.GetDefaultView(_rules);
-        _view.Filter = item => item is Rule rule &&
-            (Groups.SelectedIndex <= 0 || Equals(rule.CategoryLabel, Groups.SelectedItem)) &&
-            rule.Name.Contains(Search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        _view.Filter = item => item is Rule { HasDataOrUnanalyzed: true } rule &&
+            (Groups.SelectedIndex <= 0 || Equals(rule.CategoryLabel, Groups.SelectedItem));
         Groups.ItemsSource = new[] { "Tất cả nhóm" }.Concat(_rules.Select(rule => rule.CategoryLabel).Distinct()).ToArray();
         Groups.SelectedIndex = 0;
         Rules.ItemsSource = _view;
     }
 
-    private void FilterChanged(object sender, RoutedEventArgs e) => _view?.Refresh();
+    private void Groups_SelectionChanged(object sender, SelectionChangedEventArgs e) => _view?.Refresh();
     private void RuleFocused(object sender, SelectionChangedEventArgs e) { }
 
     private void SelectVisible_Click(object sender, RoutedEventArgs e)
@@ -265,17 +344,39 @@ public partial class CleanerView : UserControl
     {
         _selectionRevision++;
         _analysisDelay.Stop();
-        ClearPlan();
+        _plan = null;
         int count = _rules.Count(rule => rule.Chosen);
         if (count > 0) _analysisDelay.Start();
         Status.Text = count == 0 ? "Chưa chọn mục nào." : $"Đã chọn {count} mục. Đang chờ phân tích…";
         UpdateButtons();
     }
 
-    private void ClearPlan()
+    private async Task<Analysis> AnalyzeRulesAsync(string[] ids, CancellationToken token)
     {
-        _plan = null;
-        foreach (Rule rule in _rules) rule.Summary = "Chưa phân tích";
+        Analysis analysis = await Call<Analysis>("analyze", token, (object)ids);
+        if (analysis.Error is not null) throw new InvalidOperationException(analysis.Error);
+        if (analysis.Aborted) throw new InvalidOperationException("Phiên Winapp2 đã kết thúc. Hãy quét lại danh mục.");
+        return analysis;
+    }
+
+    private void ApplySummaries(Analysis analysis)
+    {
+        bool visibilityChanged = false;
+        foreach (Rule rule in _rules)
+        {
+            if (!analysis.Results.TryGetValue(rule.Id, out var result)) continue;
+            bool wasVisible = rule.HasDataOrUnanalyzed;
+            rule.SetCounts(result.Matched ?? new RuleCounts(result.Bytes, result.FileCount, result.RegCount));
+            if (!rule.HasDataOrUnanalyzed) rule.Chosen = false;
+            visibilityChanged |= wasVisible != rule.HasDataOrUnanalyzed;
+        }
+        if (visibilityChanged) _view?.Refresh();
+    }
+
+    private void ResetSummaries()
+    {
+        foreach (Rule rule in _rules) rule.SetCounts(null);
+        _view?.Refresh();
     }
 
     private void UpdateButtons()
@@ -284,7 +385,6 @@ public partial class CleanerView : UserControl
         bool pending = _analysisDelay.IsEnabled;
         ScanButton.IsEnabled = AdvancedButton.IsEnabled = idle && !pending;
         Rules.IsEnabled = idle || _selectionAnalysisRunning;
-        SelectVisible.IsEnabled = Rules.IsEnabled && _rules.Count > 0;
         CleanButton.IsEnabled = idle && !pending && _plan is { Token: not null } plan && (plan.TotalFiles > 0 || plan.TotalRegs > 0);
         CancelButton.IsEnabled = pending || (_selectionAnalysisRunning && _operation is { IsCancellationRequested: false });
         BusyBar.Visibility = idle ? Visibility.Collapsed : Visibility.Visible;
@@ -298,7 +398,7 @@ public partial class CleanerView : UserControl
     public sealed class Rule : IActionRow, INotifyPropertyChanged
     {
         private bool _chosen;
-        private string _summary = "Chưa phân tích";
+        private RuleCounts? _counts;
         public string Id { get; init; } = "";
         public string Name { get; init; } = "";
         public string CategoryLabel { get; init; } = "";
@@ -317,21 +417,33 @@ public partial class CleanerView : UserControl
                 PropertyChanged?.Invoke(this, new(nameof(Chosen)));
             }
         }
-        public string Summary
+        internal bool HasDataOrUnanalyzed => _counts is null || _counts.FileCount > 0 || _counts.RegCount > 0;
+
+        public string? Summary => _counts switch
         {
-            get => _summary;
-            set { _summary = value; PropertyChanged?.Invoke(this, new(nameof(Summary))); }
+            null => null,
+            { FileCount: 0, RegCount: > 0 } counts => $"{counts.RegCount} mục Registry",
+            { } counts => $"{counts.FileCount} tệp · {FormatBytes(counts.Bytes)}"
+        };
+
+        internal void SetCounts(RuleCounts? counts)
+        {
+            if (_counts == counts) return;
+            _counts = counts;
+            PropertyChanged?.Invoke(this, new(nameof(Summary)));
         }
         public event PropertyChangedEventHandler? PropertyChanged;
     }
 
     private sealed record Catalog { public List<Rule> Entries { get; init; } = []; }
-    private sealed record Preview(long Bytes, int FileCount, int RegCount, string[] Samples, string[] RegSamples);
+    internal sealed record RuleCounts(long Bytes, int FileCount, int RegCount);
+    private sealed record Preview(long Bytes, int FileCount, int RegCount, RuleCounts? Matched);
     private sealed record Analysis(bool Aborted, string? Token, string? Error, Dictionary<string, Preview> Results,
         long TotalBytes, int TotalFiles, int TotalRegs);
     private sealed record CommandResult(bool Success, string? Error);
     private sealed record CleanResult(bool Success, string? Error, long FreedBytes, int DeletedFiles,
-        int DeletedRegs, int SkippedFiles, string[] CleanedIds);
+        int DeletedRegs, int SkippedFiles, string[] CleanedIds, SkipReasons? SkipReasons);
+    private sealed record SkipReasons(int Locked, int Changed, int Denied, int Other);
     private sealed record Settings(string[] GlobalExclusions);
     private sealed record History(DateTimeOffset Time, long FreedBytes, int DeletedFiles, int DeletedRegs);
 }

@@ -46,6 +46,7 @@
     <Content Include="..\..\backend\scanner.ps1" Link="Backend\scanner.ps1">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Update="..\..\backend\**\*" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 </Project>

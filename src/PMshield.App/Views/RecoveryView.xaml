@@ -2,11 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:PMshield.App.Views"
-             Background="{DynamicResource WorkspaceBg}" FontFamily="Segoe UI">
+             Background="Transparent" FontFamily="Segoe UI">
     <UserControl.Resources>
-        <Style x:Key="RecoveryGridCell" TargetType="DataGridCell">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
+        <Style x:Key="RecoveryGridCell" TargetType="DataGridCell" BasedOn="{StaticResource ActionGridCell}">
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Style.Triggers>
@@ -16,8 +14,8 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="RecoveryGridRow" TargetType="DataGridRow" BasedOn="{StaticResource DataRowStyle}">
-            <Setter Property="Background" Value="{DynamicResource CardBg}" />
+        <Style x:Key="RecoveryGridText" TargetType="TextBlock" BasedOn="{StaticResource DataGridCellText}">
+            <Setter Property="Foreground" Value="{DynamicResource TextGray}" />
         </Style>
     </UserControl.Resources>
     <Grid Margin="28">
@@ -27,13 +25,13 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock Text="Khôi phục tệp" FontSize="30" FontWeight="SemiBold" />
+        <TextBlock Text="Khôi phục tệp" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" />
         <StackPanel Grid.Row="1" Margin="0,12,0,10">
             <WrapPanel VerticalAlignment="Center">
                 <RadioButton x:Name="Quick" GroupName="ScanMode" Content="Quét nhanh" IsChecked="True" Click="ModeChanged"
-                             VerticalAlignment="Center" Margin="0,4,12,4"/>
+                             Foreground="{DynamicResource TextDark}" VerticalAlignment="Center" Margin="0,4,12,4"/>
                 <RadioButton x:Name="Deep" GroupName="ScanMode" Content="Quét sâu" Click="ModeChanged"
-                             VerticalAlignment="Center" Margin="0,4,14,4"/>
+                             Foreground="{DynamicResource TextDark}" VerticalAlignment="Center" Margin="0,4,14,4"/>
                 <ComboBox x:Name="Drive" AutomationProperties.Name="Ổ đĩa cần quét" MinWidth="84" Height="34"
                           VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,8,4"/>
                 <ComboBox x:Name="Category" AutomationProperties.Name="Loại tệp cần tìm" Width="166" Height="34"
@@ -43,88 +41,94 @@
                 <Button x:Name="StopButton" Content="Dừng quét" Click="Stop_Click" Style="{StaticResource SecondaryButton}"
                         Height="34" VerticalAlignment="Center" Margin="0,0,0,4" IsEnabled="False"/>
             </WrapPanel>
-            <CheckBox x:Name="WholeDrive" Content="Quét toàn bộ ổ đĩa (chậm hơn nhiều)" Visibility="Collapsed" Margin="0,4"/>
-            <ProgressBar x:Name="ProgressBar" Height="4" IsIndeterminate="True" Visibility="Collapsed" Margin="0,4,0,0"/>
+            <CheckBox x:Name="WholeDrive" Content="Quét toàn bộ ổ đĩa (chậm hơn nhiều)" Visibility="Collapsed" Margin="0,4"
+                      Foreground="{DynamicResource TextDark}"/>
+            <ProgressBar x:Name="ProgressBar" Height="4" IsIndeterminate="True" Visibility="Collapsed" Margin="0,4,0,0"
+                         Foreground="{DynamicResource AccentBrush}"/>
         </StackPanel>
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="200"/>
             </Grid.ColumnDefinitions>
-            <Grid Margin="0,0,12,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
-                    <TextBox x:Name="Search" Width="180" Height="32" Padding="8,4" VerticalAlignment="Center"
-                             VerticalContentAlignment="Center" AutomationProperties.Name="Tìm tên tệp"
-                             ToolTip="Tìm tên tệp" TextChanged="FilterChanged" Margin="0,0,8,4"/>
-                    <ComboBox x:Name="Types" AutomationProperties.Name="Lọc theo loại tệp" Width="136" Height="32"
-                              VerticalAlignment="Center" VerticalContentAlignment="Center"
-                              SelectionChanged="FilterChanged" Margin="0,0,8,4"/>
-                    <ComboBox x:Name="Availability" AutomationProperties.Name="Lọc theo khả năng khôi phục" Width="136" Height="32"
-                              VerticalAlignment="Center" VerticalContentAlignment="Center"
-                              SelectionChanged="FilterChanged" Margin="0,0,8,4"/>
-                    <Button x:Name="SelectVisible" Content="Chọn tệp đang hiện" Click="SelectVisible_Click"
-                            Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
-                            VerticalAlignment="Center" Margin="0,0,8,4"/>
-                </WrapPanel>
-                <views:ActionDataGrid Grid.Row="1" x:Name="RecoveryGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <WrapPanel Grid.ColumnSpan="2" Margin="0,0,0,8" VerticalAlignment="Center">
+                <TextBox x:Name="Search" Width="180" Height="32" Padding="8,4" VerticalAlignment="Center"
+                         VerticalContentAlignment="Center" AutomationProperties.Name="Tìm tên tệp"
+                         ToolTip="Tìm tên tệp" TextChanged="FilterChanged" Margin="0,0,8,4"/>
+                <ComboBox x:Name="Types" AutomationProperties.Name="Lọc theo loại tệp" Width="136" Height="32"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center"
+                          SelectionChanged="FilterChanged" Margin="0,0,8,4"/>
+                <ComboBox x:Name="Availability" AutomationProperties.Name="Lọc theo khả năng khôi phục" Width="136" Height="32"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center"
+                          SelectionChanged="FilterChanged" Margin="0,0,8,4"/>
+                <Button x:Name="SelectVisible" Content="Chọn tệp đang hiện" Click="SelectVisible_Click"
+                        Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
+                        VerticalAlignment="Center" Margin="0,0,8,4"/>
+            </WrapPanel>
+            <Border Grid.Row="1" Style="{StaticResource GlassCard}" Background="{DynamicResource CardBg}" CornerRadius="12" Padding="10">
+                <views:ActionDataGrid x:Name="RecoveryGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                           IsReadOnly="True" SelectionMode="Single" SelectionChanged="Inspect_Click" EnableRowVirtualization="True"
-                          AlternationCount="2147483647" HeadersVisibility="Column"
-                          Style="{StaticResource ResultGrid}" CellStyle="{StaticResource RecoveryGridCell}"
-                          RowStyle="{StaticResource RecoveryGridRow}">
+                          HeadersVisibility="Column"
+                          Style="{StaticResource ResultGrid}" BorderThickness="0"
+                          CellStyle="{StaticResource RecoveryGridCell}"
+                          RowStyle="{StaticResource DataRowStyle}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="STT" Width="50" CanUserSort="False"
-                                            Binding="{Binding Number}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Tên tệp" Width="*" MinWidth="100" Binding="{Binding Name}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Loại" Width="64" Binding="{Binding Type}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Kích thước" Width="85" Binding="{Binding SizeText}" SortMemberPath="Size">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Thời gian" Width="128" Binding="{Binding Date}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                        <DataGridTextColumn Header="Khả năng khôi phục" Width="116" Binding="{Binding Availability}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
+                                            Binding="{Binding Number}" ElementStyle="{StaticResource RecoveryGridText}" />
+                        <DataGridTextColumn Header="Tên tệp" Width="*" MinWidth="100"
+                                            Binding="{Binding Name}" ElementStyle="{StaticResource RecoveryGridText}" />
+                        <DataGridTextColumn Header="Loại" Width="64"
+                                            Binding="{Binding Type}" ElementStyle="{StaticResource RecoveryGridText}" />
+                        <DataGridTextColumn Header="Kích thước" Width="85"
+                                            Binding="{Binding SizeText}" SortMemberPath="Size" ElementStyle="{StaticResource RecoveryGridText}" />
+                        <DataGridTextColumn Header="Thời gian" Width="128"
+                                            Binding="{Binding Date}" ElementStyle="{StaticResource RecoveryGridText}" />
+                        <DataGridTextColumn Header="Khả năng khôi phục" Width="116"
+                                            Binding="{Binding Availability}" ElementStyle="{StaticResource RecoveryGridText}" />
                     </DataGrid.Columns>
                 </views:ActionDataGrid>
-            </Grid>
-            <Expander Grid.Column="1" Header="Thông tin" ExpandDirection="Down" IsExpanded="True">
-                <StackPanel Width="190">
-                    <Image x:Name="PreviewImage" MaxHeight="144" Stretch="Uniform" Margin="0,6,0,0"
+            </Border>
+            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource GlassCard}" CornerRadius="12"
+                    VerticalAlignment="Top" Margin="12,0,0,0" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="Xem trước" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
+                               AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="Chưa có ảnh xem trước." TextWrapping="Wrap" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextGray}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, ElementName=PreviewImage}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Image x:Name="PreviewImage" MaxHeight="132" Stretch="Uniform" Margin="0,8,0,0"
                            AutomationProperties.Name="Ảnh xem trước của tệp đã chọn"
-                           MouseLeftButtonDown="PreviewImage_MouseLeftButtonDown"
-                           Cursor="Hand"/>
-                    <Path x:Name="PreviewIcon" Width="48" Height="48" Stretch="Uniform" Fill="{DynamicResource TextGray}"
-                          Margin="0,14,0,0" HorizontalAlignment="Center"
-                          Data="M 1,1 H 14 V 13 H 1 Z M 3,3 H 12 V 11 H 3 Z M 6,6 L 9,9 M 6,9 L 9,6" />
+                           MouseLeftButtonDown="PreviewImage_MouseLeftButtonDown" Cursor="Hand">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Style.Triggers>
+                                    <Trigger Property="Source" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
                 </StackPanel>
-            </Expander>
+            </Border>
         </Grid>
         <StackPanel Grid.Row="3" Margin="0,8,0,0">
-            <TextBlock x:Name="Status" Text="Chưa quét." TextWrapping="Wrap" />
-            <TextBlock x:Name="SelectionSummary" Margin="0,3,0,6" />
+            <TextBlock x:Name="Status" Text="Chưa quét." TextWrapping="Wrap" Foreground="{DynamicResource TextGray}" />
+            <TextBlock x:Name="SelectionSummary" Margin="0,3,0,6" Foreground="{DynamicResource TextDark}" />
             <WrapPanel>
                 <Button x:Name="RestoreButton" Content="Khôi phục tệp" Click="Restore_Click" Style="{StaticResource PrimaryButton}"
                         IsEnabled="False" Margin="0,0,8,4" AutomationProperties.AutomationId="RecoveryRestoreButton" />

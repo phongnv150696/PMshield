@@ -15,7 +15,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextDark}" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
-        <Style x:Key="FieldCombo" TargetType="ComboBox">
+        <Style x:Key="FieldCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="7,4" />
@@ -56,24 +56,10 @@
         </Style>
     </Window.Resources>
 
-    <Border Padding="24,20,24,20">
+    <Border Margin="10" Padding="16,14,16,14" Style="{StaticResource GlassCard}">
         <StackPanel>
-            <!-- Tiêu đề -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="HeadingText" Grid.Column="0" Text="Lên lịch quét" FontSize="18" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextDark}" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="ScheduleHeading" />
-                <Button x:Name="CloseButton" Grid.Column="1" Content="×" Style="{StaticResource DialogCloseButton}"
-                        Click="Close_Click" AutomationProperties.Name="Đóng" ToolTip="Đóng"
-                        AutomationProperties.AutomationId="ScheduleClose" />
-            </Grid>
-
-            <TextBlock Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource TextGray}" TextWrapping="Wrap"
-                       Text="Hằng ngày/tuần: PMshield phải đang mở. Khi đăng nhập Windows: chạy sau khi bạn vào tài khoản, kể cả khi PMshield đang đóng." />
+            <TextBlock FontSize="13" Foreground="{DynamicResource TextGray}" TextWrapping="Wrap"
+                       Text="Lịch sẽ tự động quét và xóa các mục đủ điều kiện. Hằng ngày/tuần: PMshield phải đang mở. Khi đăng nhập Windows: chạy ngầm sau khi vào tài khoản." />
 
             <!-- Lặp lại, ngày trong tuần, giờ chạy -->
             <Grid Margin="0,14,0,0">
@@ -105,56 +91,30 @@
                         <ComboBoxItem Content="Chủ Nhật" Tag="0" />
                     </ComboBox>
                 </StackPanel>
-                <StackPanel x:Name="TimeField" Grid.Column="2" Width="130" Margin="12,0,0,0">
-                    <TextBlock Text="Giờ chạy" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="TimeBox" Height="32" FontSize="13" Padding="8,5" VerticalContentAlignment="Center"
-                             BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextDark}" MaxLength="5"
-                             Text="20:00" ToolTip="Định dạng 24 giờ, ví dụ 20:00"
-                             AutomationProperties.Name="Giờ chạy" AutomationProperties.AutomationId="ScheduleTime" />
+                <StackPanel x:Name="TimeField" Grid.Column="2" Width="138" Margin="12,0,0,0">
+                    <TextBlock Text="Giờ chạy (24 giờ)" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="TimeHourBox" Width="58" Height="32" FontSize="13" Padding="7,4"
+                                 VerticalContentAlignment="Center" MaxLength="2" Text="20"
+                                 BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}"
+                                 Foreground="{DynamicResource TextDark}"
+                                 ToolTip="Giờ, từ 00 đến 23"
+                                 AutomationProperties.Name="Giờ chạy" AutomationProperties.AutomationId="ScheduleHour"
+                                 PreviewTextInput="TimeBox_PreviewTextInput"
+                                 KeyDown="TimeBox_KeyDown" />
+                        <TextBlock Text=":" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextDark}" Margin="4,0" />
+                        <TextBox x:Name="TimeMinuteBox" Width="62" Height="32" FontSize="13" Padding="7,4"
+                                 VerticalContentAlignment="Center" MaxLength="2" Text="00"
+                                 BorderBrush="{DynamicResource BorderSoft}" Background="{DynamicResource CardBg}"
+                                 Foreground="{DynamicResource TextDark}"
+                                 ToolTip="Phút, từ 00 đến 59"
+                                 AutomationProperties.Name="Phút chạy" AutomationProperties.AutomationId="ScheduleMinute"
+                                 PreviewTextInput="TimeBox_PreviewTextInput"
+                                 KeyDown="TimeBox_KeyDown" />
+                    </StackPanel>
                 </StackPanel>
             </Grid>
-
-            <!-- Thao tác -->
-            <StackPanel Margin="0,12,0,0">
-                <TextBlock Text="Thao tác" Style="{StaticResource FieldLabel}" />
-                <ComboBox x:Name="ActionCombo" Style="{StaticResource FieldCombo}"
-                          SelectionChanged="Action_SelectionChanged"
-                          AutomationProperties.Name="Thao tác" AutomationProperties.AutomationId="ScheduleAction">
-                    <ComboBoxItem Content="Chỉ quét" Tag="scan" />
-                    <ComboBoxItem x:Name="DeleteActionOption" Content="Quét và xóa mục đã chọn" Tag="delete" />
-                </ComboBox>
-            </StackPanel>
-
-            <!-- Thiết lập xóa tự động -->
-            <Border x:Name="DeletePanel" Margin="0,12,0,0" Padding="12,10" CornerRadius="8" Background="{DynamicResource WarningBg}"
-                    Visibility="Collapsed" AutomationProperties.AutomationId="ScheduleDeletePanel">
-                <StackPanel>
-                    <TextBlock x:Name="DeleteNoteText" FontSize="12.5" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap"
-                               AutomationProperties.AutomationId="ScheduleDeleteNote" />
-                    <TextBlock x:Name="TargetLabel" Text="Phạm vi xóa" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" />
-                    <ComboBox x:Name="TargetCombo" Style="{StaticResource FieldCombo}"
-                              SelectionChanged="Target_SelectionChanged"
-                              AutomationProperties.Name="Phạm vi xóa" AutomationProperties.AutomationId="ScheduleTargets" />
-                    <Border x:Name="TargetListBorder" Margin="0,8,0,0" Padding="10,8" CornerRadius="6"
-                            Background="{DynamicResource SurfaceBg}" BorderBrush="{DynamicResource WarningBorder}" BorderThickness="1" Visibility="Collapsed">
-                        <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl x:Name="TargetList" AutomationProperties.AutomationId="ScheduleTargetList">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" FontSize="12.5" Foreground="{DynamicResource TextDark}" TextWrapping="Wrap"
-                                                   Margin="0,1" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Border>
-                    <CheckBox x:Name="ApproveCheck" Margin="0,10,0,0" FontSize="12.5" Foreground="{DynamicResource TextDark}"
-                              Content="Tôi đồng ý xóa tự động các mục trong phạm vi này."
-                              Checked="Approve_Changed" Unchecked="Approve_Changed"
-                              AutomationProperties.Name="Tôi đồng ý xóa tự động các mục trong phạm vi này."
-                              AutomationProperties.AutomationId="ScheduleApprove" />
-                </StackPanel>
-            </Border>
 
             <TextBlock x:Name="PermissionText" Margin="0,10,0,0" FontSize="12.5"
                        TextWrapping="Wrap" Visibility="Collapsed" />

@@ -1,7 +1,7 @@
 <UserControl x:Class="PMshield.App.Views.ActivityView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{DynamicResource WorkspaceBg}" FontFamily="Segoe UI" Loaded="ActivityView_Loaded">
+             Background="Transparent" FontFamily="Segoe UI" Loaded="ActivityView_Loaded">
     <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -9,9 +9,8 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel>
-            <TextBlock Text="Nhật ký Hoạt động" FontSize="30" FontWeight="SemiBold" />
-                   </StackPanel>
+        <TextBlock Text="Nhật ký Hoạt động" FontSize="26" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextDark}" />
         <StackPanel Grid.Row="1" Margin="0,14,0,10">
             <WrapPanel>
                 <Button x:Name="ScanButton" Content="Quét lại" Style="{StaticResource PrimaryButton}" Click="Scan_Click"
@@ -19,48 +18,41 @@
                 <Button x:Name="CleanButton" Content="Xóa mục đã chọn" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
                         Click="Clean_Click" IsEnabled="False" AutomationProperties.AutomationId="ActivityCleanButton" />
             </WrapPanel>
-           <TextBlock x:Name="ScheduleSummary" Margin="0,6,0,0" TextWrapping="Wrap"
+            <TextBlock x:Name="ScheduleSummary" Margin="0,6,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextGray}" Visibility="Collapsed"
                        AutomationProperties.AutomationId="ActivityScheduleSummary" />
         </StackPanel>
-        <DataGrid Grid.Row="2" x:Name="ActivityGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                  SelectionMode="Extended" SelectionUnit="FullRow"
-                  AlternationCount="2147483647" HeadersVisibility="Column" Style="{StaticResource ResultGrid}"
-                  CellStyle="{StaticResource RecoveryGridCell}" RowStyle="{StaticResource DataRowStyle}">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="STT" Width="50" CanUserSort="False"
-                                    Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=DataGridRow}, Converter={StaticResource RowNumber}}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="Thời gian" Width="132" Binding="{Binding Time}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="Hành động" Width="128" Binding="{Binding Action}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="Tên tệp / phần mềm" Width="150" Binding="{Binding Filename}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="Khả năng xóa" Width="104" Binding="{Binding Availability}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="Đường dẫn chi tiết" Width="*" MinWidth="140" Binding="{Binding Path}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-        <TextBlock Grid.Row="3" x:Name="Status" Text="Chưa quét. Nhấn Quét lại để xem nhật ký." Margin="0,8,0,0" TextWrapping="Wrap" />
+        <Border Grid.Row="2" Style="{StaticResource GlassCard}" CornerRadius="12" Padding="10">
+            <DataGrid x:Name="ActivityGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                      SelectionMode="Extended" SelectionUnit="FullRow"
+                      AlternationCount="2147483647" HeadersVisibility="Column" Style="{StaticResource ResultGrid}" Background="Transparent" RowBackground="Transparent" BorderThickness="0"
+                      RowStyle="{StaticResource DataRowStyle}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="STT" Width="50" CanUserSort="False"
+                                        Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=DataGridRow}, Converter={StaticResource RowNumber}}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Thời gian" Width="140" Binding="{Binding Time}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Tên tệp / phần mềm" Width="220" Binding="{Binding Filename}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Đường dẫn chi tiết" Width="*" MinWidth="200" Binding="{Binding Path}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style BasedOn="{StaticResource DataGridCellText}" TargetType="TextBlock" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+        <TextBlock Grid.Row="3" x:Name="Status" Text="Chưa quét. Nhấn Quét lại để xem nhật ký." Margin="0,8,0,0"
+                   Foreground="{DynamicResource TextGray}" TextWrapping="Wrap" />
     </Grid>
 </UserControl>

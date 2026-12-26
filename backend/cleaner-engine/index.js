@@ -13,6 +13,8 @@ const { analyzeEntries, AbortError, isSameOrChild } = require('./analyzer');
 const { cleanPlan } = require('./cleaner');
 const { detectRegistryKeys, deleteRegistryItems } = require('./registry-client');
 
+const ANALYSIS_MAX_AGE_MS = 60_000;
+
 function formatBytes(b) {
     b = Number(b) || 0;
     if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
@@ -60,7 +62,8 @@ function createCleanerService(options) {
     const detectRegCache = new Map();
     const detectFileCache = new Map();
     // Per-entry analysis cache: toggling a checkbox only scans the newly selected entries.
-    let analysisCache = new Map();
+    const analysisCache = new Map();
+    let analysisExclusions;
 
     // ---- built-in safety net: paths we never delete -------------------------
     const env = process.env;
@@ -327,19 +330,27 @@ function createCleanerService(options) {
         activeAbort = ac;
         const wanted = new Set(Array.isArray(ids) ? ids : []);
         const entries = allEntries.filter(e => wanted.has(e.id) && e.installed && !e.volumeCache);
-        analysisCache.clear();
-        const cachedCount = 0;
+        const globalExclusions = getSettings().globalExclusions;
+        const exclusionsKey = JSON.stringify(globalExclusions);
+        if (analysisExclusions !== exclusionsKey) {
+            analysisCache.clear();
+            analysisExclusions = exclusionsKey;
+        }
+        const now = Date.now();
+        for (const [id, cached] of analysisCache) {
+            if (now - cached.savedAt >= ANALYSIS_MAX_AGE_MS) analysisCache.delete(id);
+        }
         if (entries.length === 0) {
             if (activeAbort === ac) activeAbort = null;
             return { aborted: false, token: null, results: {}, totalBytes: 0, totalFiles: 0, totalRegs: 0 };
         }
         try {
             const uncached = entries.filter(e => !analysisCache.has(e.id));
-            let freshResults = [];
             if (uncached.length > 0) {
+                const cachedCount = entries.length - uncached.length;
                 const res = await analyzeEntries(uncached, {
                     expander,
-                    globalExclusions: getSettings().globalExclusions,
+                    globalExclusions,
                     isProtectedPath,
                     registryExistsMany,
                     signal: ac.signal,
@@ -349,35 +360,16 @@ function createCleanerService(options) {
                         emit('cleaner-progress', p);
                     }
                 });
-                freshResults = res.results || [];
-            }
-            if (ac.signal.aborted) {
-                return { aborted: true, results: {}, totalBytes: 0, totalFiles: 0, totalRegs: 0 };
-            }
-            // cache fresh per-entry plans
-            for (const r of freshResults) {
-                const entry = r.entry;
-                analysisCache.set(entry.id, {
-                    entry,
-                    files: r.files,
-                    regs: r.regs,
-                    pruneDirs: r.pruneDirs,
-                    bytes: r.bytes,
-                    fileCount: r.fileCount,
-                    regCount: r.regCount,
-                    regExclusions: r.regExclusions
-                });
-            }
-            const results = entries.map(e => {
-                if (analysisCache.has(e.id)) {
-                    const c = analysisCache.get(e.id);
-                    return {
-                        entry: e, files: c.files, regs: c.regs, pruneDirs: c.pruneDirs,
-                        bytes: c.bytes, fileCount: c.fileCount, regCount: c.regCount, regExclusions: c.regExclusions
-                    };
+                if (ac.signal.aborted) {
+                    return { aborted: true, results: {}, totalBytes: 0, totalFiles: 0, totalRegs: 0 };
                 }
-                return { entry: e, files: [], regs: [], pruneDirs: [], bytes: 0, fileCount: 0, regCount: 0, regExclusions: [] };
-            });
+                const savedAt = Date.now();
+                for (const result of res.results) {
+                    analysisCache.set(result.entry.id, { result, savedAt });
+                }
+            }
+            // Copy before deduplicating: a different selection may assign a shared file to another rule.
+            const results = entries.map(e => ({ ...analysisCache.get(e.id).result }));
             const token = 'plan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
             const seenFiles = new Set();
             const seenRegs = new Set();
@@ -404,10 +396,13 @@ function createCleanerService(options) {
             const out = {};
             let totalBytes = 0, totalFiles = 0, totalRegs = 0;
             for (const r of results) {
+                const matched = analysisCache.get(r.entry.id).result;
                 out[r.entry.id] = {
                     bytes: r.bytes,
                     fileCount: r.fileCount,
                     regCount: r.regCount,
+                    // Display every rule's matches; the deletion plan still counts each target only once.
+                    matched: { bytes: matched.bytes, fileCount: matched.fileCount, regCount: matched.regCount },
                     samples: r.files.slice(0, 60).map(f => f.path),
                     regSamples: r.regs.slice(0, 30).map(rg => rg.value !== null && rg.value !== undefined ? `${rg.path}  →  ${rg.value}` : rg.path)
                 };
@@ -440,15 +435,14 @@ function createCleanerService(options) {
                 deleteRegistryItems,
                 onProgress: (p) => emit('cleaner-progress', p)
             });
-            // Force fresh analysis for every entry involved in this clean run.
-            for (const r of plan.results) analysisCache.delete(r.entry.id);
             const cleanedIds = [];
             const names = [];
-            for (const r of plan.results) {
-                const st = res.entryStats.find(s => s.id === r.entry.id);
-                if (st && (st.files > 0 || st.regs > 0)) {
-                    cleanedIds.push(r.entry.id);
-                    if (names.length < 12) names.push(r.entry.name);
+            for (let i = 0; i < plan.results.length; i++) {
+                const { entry } = plan.results[i];
+                const st = res.entryStats[i];
+                if (st.files > 0 || st.regs > 0) {
+                    cleanedIds.push(entry.id);
+                    if (names.length < 12) names.push(entry.name);
                 }
             }
             const record = {
@@ -457,6 +451,7 @@ function createCleanerService(options) {
                 deletedFiles: res.deletedFiles,
                 deletedRegs: res.deletedRegs,
                 skippedFiles: res.skippedFiles,
+                skipReasons: res.skipReasons,
                 entryCount: cleanedIds.length,
                 entryNames: names
             };
@@ -468,12 +463,33 @@ function createCleanerService(options) {
                 deletedFiles: res.deletedFiles,
                 deletedRegs: res.deletedRegs,
                 skippedFiles: res.skippedFiles,
+                skipReasons: res.skipReasons,
                 entryStats: res.entryStats,
                 cleanedIds,
                 entryCount: cleanedIds.length
             };
         } catch (e) {
             return { success: false, error: e.message || String(e) };
+        } finally {
+            // Recheck planned entries and cached rules that share their files.
+            const plannedIds = new Set();
+            const plannedPaths = new Set();
+            let hasRegistryTargets = false;
+            for (const result of plan.results) {
+                plannedIds.add(result.entry.id);
+                for (const file of result.files) plannedPaths.add(file.path.toLowerCase());
+                hasRegistryTargets ||= result.regs.length > 0;
+            }
+            for (const [id, cached] of analysisCache) {
+                const result = cached.result;
+                // Registry deletes can affect an entire subtree, including other rules.
+                if (plannedIds.has(id) ||
+                    (hasRegistryTargets && result.entry.regKeys.length > 0) ||
+                    (plannedPaths.size > 0 && result.files.some(file => plannedPaths.has(file.path.toLowerCase())))) {
+                    analysisCache.delete(id);
+                }
+            }
+            detectRegCache.clear();
         }
     }
 

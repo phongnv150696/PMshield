@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PMshield.App.Models;
@@ -93,7 +95,7 @@ public partial class MainWindow : Window
             }
         }
         catch { }
-        return false;
+        return true;
     }
 
     private static void SaveThemePreference(bool isDark)
@@ -108,21 +110,27 @@ public partial class MainWindow : Window
 
     private static readonly Dictionary<string, string> DarkPalette = new()
     {
-        ["WorkspaceBg"] = "#1A252E",
-        ["CardBg"] = "#253138",
-        ["SurfaceBg"] = "#2D3B44",
-        ["BorderSoft"] = "#495C66",
-        ["TextDark"] = "#E2E8F0",
-        ["TextGray"] = "#B3C2CE",
-        ["TintBg"] = "#24453F",
-        ["TintText"] = "#9DE3D5",
-        ["RowHoverBg"] = "#29443F",
-        ["RowSelectedBg"] = "#315A53",
-        ["WarningBg"] = "#453722",
-        ["WarningBorder"] = "#705735",
-        ["WarningText"] = "#F4D6A5",
-        ["DangerText"] = "#FFA49D",
+        ["SidebarBg"] = "#F226141C",
+        ["WorkspaceBg"] = "#201219",
+        ["CardBg"] = "#2C1821",
+        ["SurfaceBg"] = "#361E29",
+        ["BorderSoft"] = "#6A414E",
+        ["GlassBorderBrush"] = "#734958",
+        ["TextDark"] = "#FFF1F4",
+        ["TextGray"] = "#DAB6C1",
+        ["AccentBrush"] = "#FFA4B5",
+        ["TintBg"] = "#502A38",
+        ["TintText"] = "#FFC0CE",
+        ["RowHoverBg"] = "#412330",
+        ["RowSelectedBg"] = "#5B3040",
+        ["RowSelectedSoft"] = "#502A39",
+        ["WarningBg"] = "#342818",
+        ["WarningBorder"] = "#8F6838",
+        ["WarningText"] = "#F5D69D",
+        ["DangerText"] = "#FFACB1",
     };
+
+    private static readonly string[] ThemedGradients = ["HeaderBg", "GlassBrush", "WorkspaceGradient", "WorkspaceGlow"];
 
     private readonly Dictionary<string, object> _lightPalette = new();
 
@@ -135,14 +143,42 @@ public partial class MainWindow : Window
             resources[key] = isDark ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(shade)) : _lightPalette[key];
         }
 
+        foreach (var key in ThemedGradients)
+        {
+            _lightPalette.TryAdd(key, resources[key]);
+            resources[key] = isDark ? resources["Dark" + key] : _lightPalette[key];
+        }
+
+        ApplyTitleBarTheme();
+
         ThemeIcon.Data = Geometry.Parse(isDark
             ? "M12,2 V4 M12,20 V22 M2,12 H4 M20,12 H22 M5,5 L6.5,6.5 M17.5,17.5 L19,19 M5,19 L6.5,17.5 M17.5,6.5 L19,5 M12,7 A5,5 0 1 1 12,17 A5,5 0 1 1 12,7 Z"
             : "M20.5,14.5 A9,9 0 0 1 9.5,3.5 A9,9 0 1 0 20.5,14.5 Z");
-        ThemeLabel.Text = isDark ? "Giao diện sáng" : "Giao diện tối";
-        var action = "Chuyển sang " + ThemeLabel.Text.ToLowerInvariant();
+        var action = "Chuyển sang giao diện " + (isDark ? "sáng" : "tối");
         ThemeToggleButton.ToolTip = action;
         System.Windows.Automation.AutomationProperties.SetName(ThemeToggleButton, action);
     }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyTitleBarTheme();
+    }
+
+    private void ApplyTitleBarTheme()
+    {
+        const int useImmersiveDarkMode = 20;
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+        {
+            int enabled = _isDarkTheme ? 1 : 0;
+            _ = DwmSetWindowAttribute(handle, useImmersiveDarkMode, ref enabled, sizeof(int));
+        }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int valueSize);
+
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         _licenseTimer.Start();
@@ -255,6 +291,10 @@ public partial class MainWindow : Window
     private void ApplyLicenseStatus(LicenseStatus status)
     {
         _licenseUsable = status.IsUsable;
+        bool isPro = status.State == LicenseStates.Active;
+        EditionText.Text = isPro ? "Pro" : "Free";
+        EditionText.SetResourceReference(TextBlock.ForegroundProperty, isPro ? "TintText" : "TextGray");
+
         LicenseBadgeButton.Content = BadgeText(status);
         LicenseBadgeButton.Tag = status.State switch
         {
@@ -355,7 +395,7 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         IsEnabled = false;
-        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield .NET (bản xem trước)";
+        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.0";
         try
         {
             await stopTask;

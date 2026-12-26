@@ -96,11 +96,23 @@ function Get-USBHistory([switch]$SkipLastConnected) {
     if (-not $SkipLastConnected -and $rows.Count -gt 0) {
         $lastArrivals = @{}
         foreach ($prop in Get-PnpDeviceProperty -InstanceId @($rows.InstanceID) -KeyName 'DEVPKEY_Device_LastArrivalDate' -ErrorAction SilentlyContinue) {
-            if ($prop.Data -is [datetime]) { $lastArrivals[$prop.InstanceId] = $prop.Data.ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss') }
+            if ($prop.Data -is [datetime]) {
+                $arrival = $prop.Data
+                if ($arrival.Kind -eq [DateTimeKind]::Local) { $arrival = $arrival.ToUniversalTime() }
+                $lastArrivals[$prop.InstanceId] = $arrival
+            }
         }
         foreach ($row in $rows) { $row.LastConnected = $lastArrivals[$row.InstanceID] }
     }
-    $rows | Sort-Object @{ Expression = 'IsStorage'; Descending = $true }, FriendlyName, InstanceID
+
+    # Sort by the arrival instant before formatting it in local time for display.
+    $rows | Sort-Object @{ Expression = 'LastConnected'; Descending = $true },
+        @{ Expression = 'IsStorage'; Descending = $true }, FriendlyName, InstanceID | ForEach-Object {
+            if ($null -ne $_.LastConnected) {
+                $_.LastConnected = $_.LastConnected.ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss')
+            }
+            $_
+        }
 }
 
 function New-USBHistoryRow($Device, [string]$Name, [string]$Type, [bool]$IsStorage, [bool]$IsInfrastructure = $false) {

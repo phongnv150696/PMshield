@@ -21,7 +21,7 @@
                    TextWrapping="Wrap" />
 
         <Border Grid.Row="1" Margin="0,14,0,0"
-                Background="{DynamicResource SurfaceBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="8">
+                Style="{StaticResource GlassCard}" CornerRadius="11">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl x:Name="ItemsList">
                     <ItemsControl.ItemTemplate>

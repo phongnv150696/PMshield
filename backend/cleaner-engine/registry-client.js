@@ -9,7 +9,8 @@ const os = require('os');
 const { spawn } = require('child_process');
 
 const HELPER = path.join(__dirname, 'registry.ps1');
-const CHUNK_SIZE = 700;
+const DETECT_CHUNK_SIZE = 2500;
+const DELETE_CHUNK_SIZE = 700;
 
 function runHelper(payload, timeoutMs = 120000) {
     return new Promise((resolve) => {
@@ -70,8 +71,9 @@ function runHelper(payload, timeoutMs = 120000) {
 
 async function runChunked(action, items, extra, onChunk) {
     const results = new Array(items.length).fill(false);
-    for (let offset = 0; offset < items.length; offset += CHUNK_SIZE) {
-        const chunk = items.slice(offset, offset + CHUNK_SIZE);
+    const chunkSize = action === 'detect' ? DETECT_CHUNK_SIZE : DELETE_CHUNK_SIZE;
+    for (let offset = 0; offset < items.length; offset += chunkSize) {
+        const chunk = items.slice(offset, offset + chunkSize);
         const payload = Object.assign({ action }, extra || {});
         payload[action === 'detect' ? 'keys' : 'items'] = chunk;
         const res = await runHelper(payload);

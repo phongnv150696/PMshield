@@ -59,7 +59,7 @@ có đủ chức năng và được kiểm thử tương đương.
   - Lịch thường của WiFi/USB giữ định dạng Electron tại `%APPDATA%\wifi-usb-eraser\history-schedules`.
     Bản Electron bỏ qua lịch đăng nhập của PMshield .NET.
 - **Bản quyền và kích hoạt** (tương thích hoàn toàn với `licensing.js` của bản Electron):
-  - Dùng thử 30 ngày theo mã máy: SHA-256 của `MachineGuid` (đọc registry 64-bit) dưới dạng
+  - Dùng thử 7 ngày theo mã máy: SHA-256 của `MachineGuid` (đọc registry 64-bit) dưới dạng
     `XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX`, mã máy khớp với bản Electron trên cùng máy.
   - Mã kích hoạt `PM1-...` ký Ed25519, xác minh bằng khóa công khai trong `Assets\license-public.pem`
     **dùng chung với bản Electron**; thuật toán Ed25519 viết thuần C# theo RFC 8032 (không cần gói ngoài),
@@ -68,7 +68,7 @@ có đủ chức năng và được kiểm thử tương đương.
     (`trial.json`, `activation.key`, `seen-<ngày>`): hai bản đọc chung dữ liệu, cài bản nào cũng giữ nguyên
     thời gian dùng thử và trạng thái kích hoạt.
   - Chống lùi ngày: phát hiện đồng hồ lùi quá 60 giây hoặc dấu ngày tương lai (`seen-<ngày>`), ghi dấu
-    từng ngày sử dụng; dùng thử tính theo mốc `startedAt` + 30 ngày.
+    từng ngày sử dụng; dùng thử tính theo mốc `startedAt` + 7 ngày.
   - Hết hạn/đồng hồ sai/lỗi lưu trữ: vẫn mở được ứng dụng nhưng **chỉ còn tab Giới thiệu**; mọi thao tác
     nghiệp vụ (Quét, Xóa, Lên lịch, đọc/ghi lịch, lịch tự động) bị chặn kèm thông báo
     “Hãy mở mục Giới thiệu để kích hoạt PMshield.”; hộp thoại đang mở bị đóng lại; lịch tự động ghi
@@ -125,7 +125,7 @@ src/PMshield.App/
   Services/ComputerInfo.cs       # đọc thông tin phần cứng, hệ điều hành, ổ đĩa
   Services/HistoryBackend.cs     # gọi powershell.exe, đọc JSON, khóa theo phạm vi, nâng quyền UAC, xóa theo lịch
   Services/HistoryScheduler.cs   # bộ hẹn giờ 10 giây, đọc/ghi lịch JSON tương thích Electron, chạy lịch
-  Services/LicenseService.cs     # bản quyền/kích hoạt: mã máy, dùng thử 30 ngày, seen-<ngày>, kích hoạt PM1-
+  Services/LicenseService.cs     # bản quyền/kích hoạt: mã máy, dùng thử 7 ngày, seen-<ngày>, kích hoạt PM1-
   Services/Ed25519Verifier.cs    # xác minh chữ ký Ed25519 (RFC 8032) thuần C#
   Views/HomeView.xaml(.cs)       # trang chủ thông tin máy
   Views/WifiHistoryView.xaml(.cs)# trang lịch sử WiFi (kèm dòng tóm tắt lịch)
@@ -183,6 +183,79 @@ Lệnh publish cần truy cập NuGet nếu SDK chưa có các gói runtime Wind
 ```
 
 Đóng PMshield trước khi cập nhật bản cài. Dùng quyền mặc định của Program Files cho thư mục đích.
+
+## Phát hành tự động lên GitHub
+
+Từ giờ, **mỗi lần commit và push lên branch `main`**, GitHub sẽ tự động:
+
+1. **Build** ứng dụng ở chế độ Release
+2. **Obfuscate** `PMshield.dll` bằng Obfuscar
+3. **Publish** bản self-contained Windows x64
+4. **Đóng gói** thành file ZIP kèm SHA-256 checksum
+5. **Tạo Git tag** và **GitHub Release**
+6. **Đ tải lên** file ZIP và checksum
+
+Người dùng chỉ cần nhấn nút **"Kiểm tra cập nhật"** trong ứng dụng (trang Giới thiệu & Bản quyền) để tải bản mới nhất.
+
+### Cách hoạt động
+
+Workflow tự động tại [.github/workflows/release.yml](.github/workflows/release.yml) sẽ chạy khi:
+
+- Có commit mới trên branch `main` (thay đổi trong `src/` hoặc `backend/`)
+- Hoặc được chạy thủ công từ tab Actions trên GitHub
+
+Workflow sử dụng GitHub Actions runner miễn phí của GitHub (windows-latest), không cần máy chủ riêng.
+
+### Xem lịch sử build
+
+Sau khi push code, vào tab **Actions** trên GitHub để xem tiến trình build:
+
+1. Chọn workflow **"Auto Build and Release"**
+2. Xem log của lần chạy gần nhất để biết trạng thái
+3. Nếu thành công, vào tab **Releases** để tải bản mới
+
+### Phát hành thủ công (nếu cần)
+
+Nếu muốn chạy build thủ công không cần commit mới:
+
+1. Vào tab **Actions** trên GitHub
+2. Chọn workflow **"Auto Build and Release"**
+3. Bấm **"Run workflow"** → chọn branch `main` → **Run workflow**
+
+### Lưu ý về phiên bản
+
+Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.0</Version>`). 
+
+Khi phát hành phiên bản mới:
+
+1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.1`)
+2. Commit và push thay đổi
+3. GitHub sẽ tự động build và tạo release với tag `v0.5.1`
+
+### Kiểm tra cập nhật trong ứng dụng
+
+Người dùng mở ứng dụng → vào tab **Giới thiệu & Bản quyền** → bấm **"Kiểm tra cập nhật"**:
+
+- Nếu có bản mới: ứng dụng sẽ tải và khởi chạy trình cập nhật
+- Nếu đã là bản mới nhất: hiển thị thông báo "Bạn đang dùng phiên bản mới nhất"
+
+Ứng dụng tự động kiểm tra GitHub Releases API để tìm bản mới nhất.
+
+## Phát hành thủ công bằng script (tùy chọn)
+
+Nếu muốn build và phát hành từ máy local thay vì chờ GitHub Actions, có thể dùng script:
+
+```powershell
+$env:DOTNET_ROOT = 'D:\PMshield-dotnet-sdk'
+
+# Xác thực GitHub một lần (chỉ cần làm lần đầu)
+gh auth login
+
+# Phát hành phiên bản mới (đổi 0.5.1 thành số phiên bản mong muốn)
+.\tools\publish-github-release.ps1 -Version 0.5.1 -DotnetPath 'D:\PMshield-dotnet-sdk\dotnet.exe'
+```
+
+Script này sẽ tự động thực hiện toàn bộ quy trình tương tự GitHub Actions nhưng trên máy local.
 
 ## Kiểm thử đã thực hiện
 
@@ -292,12 +365,12 @@ Lệnh publish cần truy cập NuGet nếu SDK chưa có các gói runtime Wind
 - Kiểm thử giao diện bằng UI Automation trên bản build Debug với backend giả, thư mục license tạm
   (`PMSHIELD_LICENSE_DIR`) và cặp khóa thử nghiệm (`PMSHIELD_LICENSE_PUBLIC_KEY_FILE`, chữ ký tạo bởi
   `node:crypto`) — không đụng `%ProgramData%\PMshield` thật; mã máy là mã thật của máy:
-  - Dùng thử mới: badge “Dùng thử · 30 ngày”, trang Giới thiệu hiện “Còn 30 ngày dùng thử · Hết hạn …”,
+  - Dùng thử mới: badge “Dùng thử · 7 ngày”, trang Giới thiệu hiện “Còn 7 ngày dùng thử · Hết hạn …”,
     ô mã máy điền đúng mã thật, **Sao chép mã** đưa mã máy vào clipboard kèm phản hồi “Đã sao chép mã máy.”.
   - Kích hoạt: mã của máy khác bị từ chối đúng thông báo; mã đúng máy kích hoạt thành công — badge
     “Đã kích hoạt”, `activation.key` đúng nội dung, trang hiện “Đã kích hoạt cho máy này.”, ô nhập mã ẩn đi.
   - Hết hạn: badge “Hết hạn dùng thử”, điều hướng chỉ còn Giới thiệu (Trang chủ/WiFi/USB khóa), ứng dụng
-    tự về trang Giới thiệu, trạng thái “Đã hết 30 ngày dùng thử…”, nhập mã đúng mở khóa tất cả tab ngay.
+    tự về trang Giới thiệu, trạng thái “Đã hết 7 ngày dùng thử…”, nhập mã đúng mở khóa tất cả tab ngay.
   - Đồng hồ sai: badge “Kiểm tra ngày giờ” + thông báo chỉnh ngày giờ, tab bị khóa, kích hoạt vẫn được.
   - Chặn thao tác: hết hạn không gọi backend nào (không có lượt quét nào), mã sai vẫn giữ khóa tab.
   - Lịch tự động: hết hạn thì lịch đến giờ ghi “Đã bỏ qua vì PMshield chưa được kích hoạt.”, không quét;
@@ -316,7 +389,7 @@ Lệnh publish cần truy cập NuGet nếu SDK chưa có các gói runtime Wind
 | 1 ✅ | Khung WPF + trang chủ thông tin máy + Giới thiệu | Đã xong bản xem trước |
 | 2 ✅ | Lịch sử WiFi và USB | Đã xong bản xem trước; dùng lại `wifi-history.ps1`, `wifi-native.cs`, `usb-history.ps1`, `cleaner.ps1` của bản Electron; giữ nguyên quy tắc an toàn (không quên WiFi đang kết nối, không xóa USB đang cắm); còn chờ kiểm thử xóa thật/UAC |
 | 3 ✅ | Lên lịch WiFi/USB | Đã xong bản xem trước; dùng chung định dạng JSON trong `%APPDATA%\wifi-usb-eraser\history-schedules` với bản Electron; chỉ quét hay xóa đúng mục đã chọn; đã kiểm thử bằng backend giả, còn chờ kiểm thử xóa thật và nhánh USB có quyền quản trị |
-| 4 ✅ | Bản quyền và kích hoạt | Đã xong bản xem trước; Ed25519 thuần C# RFC 8032, dùng chung khóa `PM1-` và định dạng tệp với bản Electron (`trial.json`, `activation.key`, `seen-<ngày>` trong `%ProgramData%\PMshield`), dùng thử 30 ngày theo mã máy, chặn mọi nghiệp vụ khi hết hạn/đồng hồ sai; còn chờ kiểm thử với mã production |
+| 4 ✅ | Bản quyền và kích hoạt | Đã xong bản xem trước; Ed25519 thuần C# RFC 8032, dùng chung khóa `PM1-` và định dạng tệp với bản Electron (`trial.json`, `activation.key`, `seen-<ngày>` trong `%ProgramData%\PMshield`), dùng thử 7 ngày theo mã máy, chặn mọi nghiệp vụ khi hết hạn/đồng hồ sai; còn chờ kiểm thử với mã production |
 | 5 | Dọn dẹp | Chuyển engine Winapp2.ini (rà `isDefault: true`, Winsys/Winsys2, cookie giữ lại, CLI và lệnh hậu kỳ); giữ giấy phép FluentCleaner.Core MIT, Winapp2.ini CC-BY-SA-4.0; không đóng gói FluentCleaner Classic/Winapp3.ini |
 | 6 | Khôi phục tệp, hoạt động gần đây | Chỉ hiện tệp có thể lấy lại; dấu vết chỉ xem; làm sạch vùng trống tách riêng có cảnh báo SSD/ước lượng/Hủy; giữ nguồn và thông báo GPL-2.0 của TestDisk/PhotoRec |
 | 7 | Đóng gói và chuyển giao | Publish self-contained, kiểm thử tương đương, sau đó mới thay bản Electron |

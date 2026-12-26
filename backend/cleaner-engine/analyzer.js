@@ -7,7 +7,7 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const { wildcardMatch } = require('./path-expander');
+const { wildcardToRegExp } = require('./path-expander');
 const { parseExcludeKey } = require('./parser');
 
 class AbortError extends Error {
@@ -66,10 +66,12 @@ function buildFileExclusions(entry, globalExclusions, expander) {
         try { resolved = expander.resolvePaths(ex.path); } catch (e) { resolved = []; }
         for (const p of resolved) {
             const clean = String(p).replace(/[\\/]+$/, '');
+            const pattern = ex.pattern || null;
             rules.push({
+                matcher: pattern && /[*?]/.test(pattern) ? wildcardToRegExp(pattern) : null,
                 dirPrefix: clean + '\\',
                 dirPrefixLower: (clean + '\\').toLowerCase(),
-                pattern: (ex.pattern === null || ex.pattern === undefined || ex.pattern === '') ? null : ex.pattern
+                pattern
             });
         }
     }
@@ -97,19 +99,12 @@ function isFileExcluded(filePath, rules) {
     for (const rule of rules) {
         if (!lower.startsWith(rule.dirPrefixLower)) continue;
         if (rule.pattern === null) return true;
-        if (/[*?]/.test(rule.pattern)) {
-            if (wildcardMatch(rule.pattern, path.basename(filePath))) return true;
+        if (rule.matcher) {
+            if (rule.matcher.test(path.basename(filePath))) return true;
         } else {
             const rel = filePath.slice(rule.dirPrefix.length);
             if (rel.toLowerCase() === rule.pattern.toLowerCase()) return true;
         }
-    }
-    return false;
-}
-
-function matchesAnyPattern(patterns, name) {
-    for (const p of patterns) {
-        if (wildcardMatch(p, name)) return true;
     }
     return false;
 }
@@ -129,24 +124,24 @@ function createTicker(signal) {
     };
 }
 
-async function enumerateFilesSafe(root, patterns, exclusions, recurse, tick, out) {
-    const scanRootLower = (root.replace(/[\\/]+$/, '') + '\\').toLowerCase();
-    for (const rule of exclusions) {
-        if (rule.pattern === null && scanRootLower.startsWith(rule.dirPrefixLower)) return;
-    }
+async function enumerateFilesSafe(root, patterns, exclusions, recurse, tick, visitFiles) {
     async function walk(dir) {
         await tick();
+        const scanDirLower = (dir.replace(/[\\/]+$/, '') + '\\').toLowerCase();
+        if (exclusions.some(rule => rule.pattern === null && scanDirLower.startsWith(rule.dirPrefixLower))) return;
         let dirents;
         try { dirents = await fsp.readdir(dir, { withFileTypes: true }); } catch (e) { return; }
+        const files = [];
         const subdirs = [];
         for (const d of dirents) {
             if (d.isSymbolicLink()) continue; // never follow junctions / symlinks
             if (d.isFile()) {
-                if (matchesAnyPattern(patterns, d.name)) out.push(path.join(dir, d.name));
+                if (patterns.some(pattern => pattern.test(d.name))) files.push(path.join(dir, d.name));
             } else if (d.isDirectory() && recurse) {
                 subdirs.push(path.join(dir, d.name));
             }
         }
+        await visitFiles(files);
         for (const sd of subdirs) {
             await walk(sd);
         }
@@ -157,7 +152,7 @@ async function enumerateFilesSafe(root, patterns, exclusions, recurse, tick, out
 function parsePatterns(fileKey) {
     const raw = String(fileKey.pattern || '*.*');
     const arr = raw.split(';').map(s => s.trim()).filter(Boolean);
-    return arr.length ? arr : ['*.*'];
+    return (arr.length ? arr : ['*.*']).map(wildcardToRegExp);
 }
 
 /**
@@ -179,6 +174,18 @@ async function analyzeEntries(entries, opts) {
     const candidateIndex = new Map();
     const results = [];
     let processedBytes = 0;
+    let lastReport = 0;
+    const fileMetadata = new Map();
+
+    async function readFileMetadata(fp) {
+        if (fileMetadata.has(fp)) return fileMetadata.get(fp);
+        let st;
+        try { st = await fsp.lstat(fp); } catch (e) { return null; }
+        if (!st.isFile() || st.isSymbolicLink()) return null;
+        const file = { path: fp, size: st.size, mtime: st.mtimeMs, ino: st.ino };
+        fileMetadata.set(fp, file);
+        return file;
+    }
 
     const addCandidate = (pushTarget, keyPath, valueName) => {
         const id = keyPath.toLowerCase() + '|' + (valueName === null || valueName === undefined ? '' : valueName.toLowerCase());
@@ -207,55 +214,45 @@ async function analyzeEntries(entries, opts) {
         };
         const fileExclusions = buildFileExclusions(entry, globalExclusions, expander);
         const seenFiles = new Set();
-        const lastReport = { t: 0 };
 
         for (const fk of entry.fileKeys) {
             let resolvedDirs = [];
             try { resolvedDirs = expander.resolvePaths(fk.path); } catch (e) { resolvedDirs = []; }
             const recurse = fk.flag === 'RECURSE' || fk.flag === 'REMOVESELF';
-            if (fk.flag === 'REMOVESELF') {
-                for (const d of resolvedDirs) {
-                    try {
-                        const st = fs.lstatSync(d);
-                        if (st.isDirectory() && !st.isSymbolicLink()) res.pruneDirs.push(d);
-                    } catch (e) {}
-                }
-            }
             const patterns = parsePatterns(fk);
             for (const dir of resolvedDirs) {
                 let st;
                 try { st = await fsp.lstat(dir); } catch (e) { continue; }
                 if (st.isSymbolicLink() || !st.isDirectory()) continue;
-                const found = [];
-                try {
-                    await enumerateFilesSafe(dir, patterns, fileExclusions, recurse, tick, found);
-                } catch (e) {
-                    if (e instanceof AbortError) throw e;
-                    continue;
-                }
-                for (const fp of found) {
-                    const lower = fp.toLowerCase();
-                    if (seenFiles.has(lower)) continue;
-                    if (isFileExcluded(fp, fileExclusions)) continue;
-                    if (isProtectedPath(fp)) continue;
-                    let fst;
-                    try { fst = await fsp.lstat(fp); } catch (e) { continue; }
-                    if (!fst.isFile() || fst.isSymbolicLink()) continue;
-                    seenFiles.add(lower);
-                    res.files.push({ path: fp, size: fst.size, mtime: fst.mtimeMs, ino: fst.ino });
-                    res.bytes += fst.size;
-                    res.fileCount++;
-                    processedBytes += fst.size;
-                    const now = Date.now();
-                    if (now - lastReport.t > 90) {
-                        lastReport.t = now;
-                        onProgress({
-                            phase: 'analyze', index: ei + 1, total: entries.length,
-                            entryId: entryId(entry), entryName: entry.name,
-                            files: res.fileCount, bytes: res.bytes, totalBytes: processedBytes, currentPath: dir
-                        });
+                if (fk.flag === 'REMOVESELF') res.pruneDirs.push(dir);
+                await enumerateFilesSafe(dir, patterns, fileExclusions, recurse, tick, async files => {
+                    // Keep I/O bounded even when a single directory has many files.
+                    const batchSize = 16;
+                    for (let offset = 0; offset < files.length; offset += batchSize) {
+                        await tick();
+                        const batch = files.slice(offset, offset + batchSize).filter(fp =>
+                            !seenFiles.has(fp.toLowerCase()) && !isFileExcluded(fp, fileExclusions) && !isProtectedPath(fp));
+                        for (const file of await Promise.all(batch.map(readFileMetadata))) {
+                            if (!file) continue;
+                            const lower = file.path.toLowerCase();
+                            if (seenFiles.has(lower)) continue;
+                            seenFiles.add(lower);
+                            res.files.push(file);
+                            res.bytes += file.size;
+                            res.fileCount++;
+                            processedBytes += file.size;
+                        }
+                        const now = Date.now();
+                        if (now - lastReport > 90) {
+                            lastReport = now;
+                            onProgress({
+                                phase: 'analyze', index: ei + 1, total: entries.length,
+                                entryId: entryId(entry), entryName: entry.name,
+                                files: res.fileCount, bytes: res.bytes, totalBytes: processedBytes, currentPath: dir
+                            });
+                        }
                     }
-                }
+                });
             }
         }
 

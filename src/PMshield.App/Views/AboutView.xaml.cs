@@ -24,12 +24,16 @@ public partial class AboutView : UserControl
         InitializeComponent();
         _license = license;
         var v = UpdateService.GetCurrentVersion();
-        VersionText.Text = $"Phiên bản {v.Major}.{v.Minor}.{v.Build}";
+        VersionText.Text = $"PMshield v{v.Major}.{v.Minor}.{v.Build}";
     }
 
     /// <summary>Cập nhật toàn bộ thông tin bản quyền trên trang Giới thiệu.</summary>
     public void ApplyStatus(LicenseStatus status)
     {
+        bool isPro = status.State == LicenseStates.Active;
+        EditionText.Text = isPro ? "Pro" : "Free";
+        EditionText.SetResourceReference(TextBlock.ForegroundProperty, isPro ? "TintText" : "TextGray");
+
         LicenseStateText.Text = StatusMessage(status);
         _machineId = status.MachineId ?? "";
         MachineIdBox.Text = _machineId;
@@ -49,7 +53,7 @@ public partial class AboutView : UserControl
         LicenseStates.Trial =>
             "Còn " + (status.DaysLeft ?? 0).ToString(CultureInfo.InvariantCulture) + " ngày dùng thử · Hết hạn " +
             FormatDate(status.ExpiresAt),
-        LicenseStates.Expired => "Đã hết 30 ngày dùng thử. Hãy nhập mã để sử dụng tiếp.",
+        LicenseStates.Expired => "Đã hết 7 ngày dùng thử. Hãy nhập mã để sử dụng tiếp.",
         LicenseStates.Clock => "Ngày giờ trên máy không đúng. Hãy chỉnh lại ngày giờ Windows hoặc nhập mã kích hoạt.",
         LicenseStates.Error => string.IsNullOrEmpty(status.Message) ? DefaultErrorMessage : status.Message,
         _ => DefaultErrorMessage,
@@ -130,9 +134,12 @@ public partial class AboutView : UserControl
         }
     }
 
-    private void SetFeedback(string text)
+    private void SetFeedback(string text, bool isError = false, bool isSuccess = false)
     {
         LicenseFeedbackText.Text = text;
+        LicenseFeedbackText.SetResourceReference(
+            TextBlock.ForegroundProperty,
+            isError ? "DangerText" : isSuccess ? "TintText" : "TextGray");
         LicenseFeedbackText.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -168,6 +175,13 @@ public partial class AboutView : UserControl
     {
         if (_activating || _machineId.Length == 0) return;
 
+        if (string.IsNullOrWhiteSpace(LicenseKeyBox.Text))
+        {
+            SetFeedback("Vui lòng nhập mã kích hoạt.", isError: true);
+            LicenseKeyBox.Focus();
+            return;
+        }
+
         _activating = true;
         UpdateActivateState();
         SetFeedback("Đang kiểm tra mã…");
@@ -194,12 +208,12 @@ public partial class AboutView : UserControl
         {
             LicenseKeyBox.Text = "";
             ApplyStatus(result.Status);
-            SetFeedback("Kích hoạt thành công. Bạn có thể dùng các chức năng ngay.");
+            SetFeedback("Kích hoạt thành công. Bạn có thể dùng các chức năng ngay.", isSuccess: true);
             FocusTitle();
         }
         else
         {
-            SetFeedback(result.Message ?? NetworkErrorMessage);
+            SetFeedback(result.Message ?? NetworkErrorMessage, isError: true);
             UpdateActivateState();
             LicenseKeyBox.Focus();
         }

@@ -1,18 +1,12 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using PMshield.App.Services;
 
 namespace PMshield.App.Views;
 
 public partial class HomeView : UserControl
 {
-    private static readonly Brush TextDark = new SolidColorBrush(Color.FromRgb(0x14, 0x25, 0x2C));
-    private static readonly Brush TextGray = new SolidColorBrush(Color.FromRgb(0x52, 0x66, 0x6E));
-    private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x0F, 0x76, 0x6E));
-    private static readonly Brush Track = new SolidColorBrush(Color.FromRgb(0xE3, 0xEC, 0xE9));
-
     public HomeView()
     {
         InitializeComponent();
@@ -58,10 +52,7 @@ public partial class HomeView : UserControl
         {
             DrivesPanel.Children.Add(new TextBlock
             {
-                Text = "Không đọc được dung lượng ổ đĩa.",
-                Foreground = TextGray,
-                FontSize = 12.5,
-                TextWrapping = TextWrapping.Wrap
+                Text = "Không đọc được dung lượng ổ đĩa."
             });
             return;
         }
@@ -71,34 +62,27 @@ public partial class HomeView : UserControl
             var drive = drives[i];
             var block = new StackPanel { Margin = new Thickness(0, 0, 0, i < drives.Count - 1 ? 8 : 0) };
 
-            block.Children.Add(new TextBlock
+            var driveName = new TextBlock
             {
                 Text = string.IsNullOrEmpty(drive.Label) ? "Ổ " + drive.Letter : drive.Letter + " — " + drive.Label,
                 FontWeight = FontWeights.SemiBold,
-                FontSize = 14,
-                Foreground = TextDark,
-                TextWrapping = TextWrapping.Wrap
-            });
+                FontSize = 14
+            };
+            driveName.SetResourceReference(TextBlock.ForegroundProperty, "TextDark");
+            block.Children.Add(driveName);
 
             if (drive.Total > 0)
             {
                 block.Children.Add(new TextBlock
                 {
                     Text = "Trống " + FormatBytes(drive.Free) + " / " + FormatBytes(drive.Total),
-                    FontSize = 12.5,
-                    Foreground = TextGray,
                     Margin = new Thickness(0, 2, 0, 4)
                 });
                 block.Children.Add(new ProgressBar
                 {
                     Minimum = 0,
                     Maximum = drive.Total,
-                    Value = Math.Max(0, drive.Total - drive.Free),
-                    Height = 9,
-                    Foreground = Accent,
-                    Background = Track,
-                    BorderThickness = new Thickness(0),
-                    IsHitTestVisible = false
+                    Value = Math.Max(0, drive.Total - drive.Free)
                 });
             }
 

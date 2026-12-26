@@ -1,11 +1,11 @@
 <UserControl x:Class="PMshield.App.Views.PlaceholderView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{DynamicResource WorkspaceBg}" FontFamily="Segoe UI">
+             Background="Transparent" FontFamily="Segoe UI">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="32,28" MaxWidth="720" HorizontalAlignment="Left">
-            <TextBlock x:Name="TitleText" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" />
-            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" CornerRadius="14" Padding="22" Margin="0,20,0,0">
+            <TextBlock x:Name="TitleText" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" />
+            <Border Style="{StaticResource GlassCard}" Padding="22" Margin="0,20,0,0">
                 <StackPanel>
                     <TextBlock Text="Đang xây dựng cho bản .NET" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextDark}" />
                     <TextBlock x:Name="MessageText" Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource TextGray}" TextWrapping="Wrap" />

@@ -368,29 +368,13 @@ public partial class RecoveryView : UserControl
 
     private void Inspect_Click(object sender, SelectionChangedEventArgs e)
     {
-        if (PreviewImage is null || PreviewIcon is null) return;
+        if (PreviewImage is null) return;
         PreviewImage.Source = null;
-        PreviewIcon.Visibility = Visibility.Collapsed;
 
-        if (RecoveryGrid.SelectedItem is Row row)
+        if (RecoveryGrid.SelectedItem is Row { CanCopy: true } row &&
+            row.Type.ToUpperInvariant() is "JPG" or "JPEG" or "PNG" or "GIF" or "BMP")
         {
-            bool isImage = row.Type.ToUpperInvariant() is "JPG" or "JPEG" or "PNG" or "GIF" or "BMP";
-            if (isImage && row.CanCopy)
-            {
-                PreviewImage.Visibility = Visibility.Visible;
-                PreviewIcon.Visibility = Visibility.Collapsed;
-                _ = LoadPreviewAsync(row);
-            }
-            else
-            {
-                PreviewImage.Visibility = Visibility.Collapsed;
-                PreviewIcon.Visibility = Visibility.Visible;
-            }
-        }
-        else
-        {
-            PreviewImage.Visibility = Visibility.Collapsed;
-            PreviewIcon.Visibility = Visibility.Collapsed;
+            _ = LoadPreviewAsync(row);
         }
     }
 
@@ -446,6 +430,7 @@ public partial class RecoveryView : UserControl
                 VerticalAlignment = VerticalAlignment.Center
             }
         };
+        preview.SetResourceReference(BackgroundProperty, "CardBg");
         preview.ShowDialog();
     }
 

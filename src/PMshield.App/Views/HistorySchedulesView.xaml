@@ -1,17 +1,41 @@
 <UserControl x:Class="PMshield.App.Views.HistorySchedulesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{DynamicResource WorkspaceBg}" FontFamily="Segoe UI"
+             Background="Transparent" FontFamily="Segoe UI"
              Loaded="View_Loaded">
     <UserControl.Resources>
         <Style x:Key="ScheduleCard" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource CardBg}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderSoft}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="11" />
+            <Setter Property="Padding" Value="14" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Top" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border Style="{StaticResource GlassCardShadow}" />
+                            <Border x:Name="Chrome" Style="{StaticResource GlassCard}" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RowHoverBg}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="ScheduleSummary" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextGray}" />
@@ -22,7 +46,8 @@
         <Style x:Key="ScheduleIconFrame" TargetType="Border">
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="34" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{DynamicResource TintBg}" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
     </UserControl.Resources>
@@ -36,7 +61,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Text="Lên lịch quét" FontSize="25" FontWeight="SemiBold"
+            <TextBlock Grid.Row="0" Text="Lên lịch quét" FontSize="26" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextDark}" Margin="0,0,0,14" />
 
             <Grid Grid.Row="2">
@@ -51,12 +76,12 @@
                 <Button Grid.Column="0" Style="{StaticResource ScheduleCard}" Tag="activity" Click="Schedule_Click"
                         AutomationProperties.Name="Thiết lập lịch Hoạt động" AutomationProperties.AutomationId="ActivityScheduleButton">
                     <StackPanel>
-                        <Border Style="{StaticResource ScheduleIconFrame}" Background="#E8F0FF" HorizontalAlignment="Left">
-                            <Path Width="28" Height="28" Stretch="Uniform" Stroke="#315EA8" StrokeThickness="1.7"
+                        <Border Style="{StaticResource ScheduleIconFrame}">
+                            <Path Width="28" Height="28" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.7"
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Data="M 4,4 H17 V9 M4,4 V20 H11 M8,9 H13 M8,13 H11 M17,7 A5,5 0 1 0 17,17 A5,5 0 1 0 17,7 M17,14.5 V17 L19,18" />
                         </Border>
-                        <TextBlock Text="Hoạt động" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
+                        <TextBlock Text="Hoạt động" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
                                    Margin="0,8,0,0" />
                         <TextBlock x:Name="ActivitySummary" Style="{StaticResource ScheduleSummary}"
                                    AutomationProperties.AutomationId="ActivityScheduleOverview" />
@@ -66,12 +91,12 @@
                 <Button Grid.Column="2" Style="{StaticResource ScheduleCard}" Tag="usb" Click="Schedule_Click"
                         AutomationProperties.Name="Thiết lập lịch USB" AutomationProperties.AutomationId="UsbScheduleButton">
                     <StackPanel>
-                        <Border Style="{StaticResource ScheduleIconFrame}" Background="#E8F6F1" HorizontalAlignment="Left">
-                            <Path Width="28" Height="28" Stretch="Uniform" Stroke="#167765" StrokeThickness="1.7"
+                        <Border Style="{StaticResource ScheduleIconFrame}">
+                            <Path Width="28" Height="28" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.7"
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Data="M8,8 V2 H16 V8 M6,8 H18 V22 H6 Z M10.5,4.5 V5.5 M13.5,4.5 V5.5" />
                         </Border>
-                        <TextBlock Text="Lịch sử USB" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
+                        <TextBlock Text="Lịch sử USB" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
                                    Margin="0,8,0,0" />
                         <TextBlock x:Name="UsbSummary" Style="{StaticResource ScheduleSummary}"
                                    AutomationProperties.AutomationId="UsbScheduleOverview" />
@@ -81,12 +106,12 @@
                 <Button Grid.Column="4" Style="{StaticResource ScheduleCard}" Tag="wifi" Click="Schedule_Click"
                         AutomationProperties.Name="Thiết lập lịch WiFi" AutomationProperties.AutomationId="WifiScheduleButton">
                     <StackPanel>
-                        <Border Style="{StaticResource ScheduleIconFrame}" Background="#FFF3E4" HorizontalAlignment="Left">
-                            <Path Width="28" Height="28" Stretch="Uniform" Stroke="#A76519" StrokeThickness="1.7"
+                        <Border Style="{StaticResource ScheduleIconFrame}">
+                            <Path Width="28" Height="28" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.7"
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Data="M2,8.5 A15,15 0 0 1 22,8.5 M5,12 A10.5,10.5 0 0 1 19,12 M8.5,15.5 A5.5,5.5 0 0 1 15.5,15.5 M12,19.5 L12.01,19.5" />
                         </Border>
-                        <TextBlock Text="Lịch sử WiFi" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
+                        <TextBlock Text="Lịch sử WiFi" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}"
                                    Margin="0,8,0,0" />
                         <TextBlock x:Name="WifiSummary" Style="{StaticResource ScheduleSummary}"
                                    AutomationProperties.AutomationId="WifiScheduleOverview" />
@@ -96,8 +121,7 @@
 
             <Expander Grid.Row="3" Header="Hướng dẫn khởi chạy khi đăng nhập Windows"
                       Margin="0,14,0,0" Foreground="{DynamicResource TextDark}">
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderSoft}"
-                        BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,8,0,0">
+                <Border Style="{StaticResource GlassCard}" Padding="16" Margin="0,8,0,0">
                     <StackPanel>
                         <TextBlock Text="Lịch đăng nhập tự chạy nền, không cần mở cửa sổ PMshield."
                                    FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" TextWrapping="Wrap" />
