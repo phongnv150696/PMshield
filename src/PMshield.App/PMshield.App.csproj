@@ -21,6 +21,7 @@
   <ItemGroup>
     <Resource Include="Assets\pmshield.ico" />
     <Resource Include="Assets\lgo.png" />
+    <Resource Include="Assets\Ceoruse.otf" />
     <EmbeddedResource Include="Assets\license-public.pem" />
   </ItemGroup>
 

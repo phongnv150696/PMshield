@@ -111,6 +111,7 @@
                     <Image Source="Assets/lgo.png" Width="40" Height="40" VerticalAlignment="Center"
                            RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="PMshield" FontWeight="Bold" FontSize="22"
+                               FontFamily="{StaticResource LogoFontFamily}"
                                Margin="10,0,0,0" VerticalAlignment="Center" />
                     <TextBlock x:Name="EditionText" Text="Free" FontSize="13" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextGray}" Margin="6,4,0,0" VerticalAlignment="Center" />
