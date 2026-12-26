@@ -55,7 +55,7 @@
                                RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
                         <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="PMshield" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource TextDark}"
+                                <TextBlock Text="PMshield" FontSize="42" FontWeight="Bold" Foreground="{DynamicResource TextDark}"
                                            FontFamily="{StaticResource LogoFontFamily}"
                                            VerticalAlignment="Center" />
                                 <TextBlock x:Name="VersionText" Text="v0.5.0" FontSize="14" FontWeight="SemiBold"
