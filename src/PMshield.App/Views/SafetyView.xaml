@@ -12,7 +12,7 @@
    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
    <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
   </Grid.RowDefinitions>
-  <TextBlock FontSize="24" FontWeight="SemiBold" Text="Kiểm tra an toàn máy"/>
+  <TextBlock FontSize="24" FontWeight="SemiBold" Text="Kiểm tra an toàn"/>
   <WrapPanel Grid.Row="1" Margin="0,12,0,6">
    <Button x:Name="Scan" Style="{StaticResource PrimaryButton}" Content="Kiểm tra ngay"/>
    <Button x:Name="Stop" Style="{StaticResource SecondaryButton}" Margin="6,0" Content="Dừng" IsEnabled="False"/>

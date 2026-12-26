@@ -40,7 +40,7 @@ public partial class MainWindow : Window
         NavList.ItemsSource = new[]
         {
             new NavItem("home", "Trang chủ", Icons.Home),
-            new NavItem("safety", "Kiểm tra an toàn máy", Icons.Activity),
+            new NavItem("safety", "Kiểm tra an toàn", Icons.Safety),
             new NavItem("wifi", "Lịch sử WiFi", Icons.Wifi),
             new NavItem("usb", "Lịch sử USB", Icons.Usb),
             new NavItem("activity", "Hoạt động", Icons.Activity),
@@ -397,7 +397,7 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         IsEnabled = false;
-        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.11";
+        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.12";
         try
         {
             await stopTask;

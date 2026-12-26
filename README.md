@@ -11,6 +11,10 @@ có đủ chức năng và được kiểm thử tương đương.
 3. Bấm **Cài đặt**, chờ cài xong; giữ chọn **Mở PMshield ngay** rồi bấm **Hoàn tất**.
 4. PMshield tự cài vào `C:\Program Files\PMshield`, tạo lối tắt Desktop/Start Menu và mở sẵn quyền quản trị để đặt lịch USB khi đăng nhập.
 
+## Có gì mới ở 0.5.12
+
+- Đổi tên menu **Kiểm tra an toàn máy** thành **Kiểm tra an toàn**, dùng icon khiên có dấu tích riêng.
+
 ## Có gì mới ở 0.5.11
 
 - **Kiểm tra an toàn máy** hiển thị đường dẫn tệp chạy; bấm đúp vào ô để xem và sao chép nội dung đầy đủ.
@@ -44,7 +48,7 @@ có đủ chức năng và được kiểm thử tương đương.
 - Bộ cài đặt tự mở PMshield bằng quyền quản trị sau khi cài để đặt lịch USB khi đăng nhập ngay.
 - Bấm vào dòng ở tab Khôi phục tệp cập nhật khung xem trước bình thường.
 
-## Trạng thái hiện tại — 0.5.11
+## Trạng thái hiện tại — 0.5.12
 
 Đã có:
 
@@ -226,7 +230,7 @@ Mỗi bản phát hành tạo thêm `PMshield-Setup-<version>.exe` bằng Inno S
 Build thử bộ cài từ máy phát triển (sau khi đã publish vào `publish\PMshield-win-x64`):
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.11 .\installer\PMshield.iss
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.12 .\installer\PMshield.iss
 ```
 
 ## Phát hành tự động lên GitHub
@@ -269,13 +273,13 @@ Nếu muốn chạy build thủ công không cần commit mới:
 
 ### Lưu ý về phiên bản
 
-Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.11</Version>`).
+Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.12</Version>`).
 
 Khi phát hành phiên bản mới:
 
-1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.11`)
+1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.12`)
 2. Commit và push thay đổi
-3. GitHub sẽ tự động build và tạo release với tag `v0.5.11` (kèm ZIP, bộ cài và checksum)
+3. GitHub sẽ tự động build và tạo release với tag `v0.5.12` (kèm ZIP, bộ cài và checksum)
 
 ### Kiểm tra cập nhật trong ứng dụng
 
