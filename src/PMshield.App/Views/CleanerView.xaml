@@ -63,7 +63,7 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource GlassCard}" CornerRadius="12" Padding="10">
                 <views:ActionDataGrid x:Name="Rules" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                                      SelectionMode="Single" SelectionChanged="RuleFocused" EnableRowVirtualization="True"
+                                      SelectionMode="Single" EnableRowVirtualization="True"
                                       HeadersVisibility="Column" FontSize="13.5" RowHeight="30"
                                       Style="{StaticResource ResultGrid}" Background="Transparent" RowBackground="Transparent" BorderThickness="0"
                                       CellStyle="{StaticResource CleanerGridCell}" RowStyle="{StaticResource DataRowStyle}">

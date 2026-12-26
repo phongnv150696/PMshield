@@ -85,10 +85,22 @@ public sealed class ScheduleTarget
     public string Label { get; }
 }
 
-internal sealed record RecentShortcut(string Name, long LastWriteUtcTicks, long CreationUtcTicks, long Length);
-
-internal sealed record ActivityEntry(string Time, string Action, string Filename, string Path, RecentShortcut? Shortcut = null)
+internal sealed record RecentShortcut
 {
+    public string Name { get; init; } = "";
+    public long LastWriteUtcTicks { get; init; }
+    public long CreationUtcTicks { get; init; }
+    public long Length { get; init; }
+}
+
+internal sealed record ActivityEntry
+{
+    public string Time { get; init; } = "";
+    public string Action { get; init; } = "";
+    public string Filename { get; init; } = "";
+    public string Path { get; init; } = "";
+    public RecentShortcut? Shortcut { get; init; }
+
     public string Availability => Shortcut is null ? "Chỉ xem" : "Có thể xóa";
 }
 

@@ -102,7 +102,7 @@ Name: "{autoprograms}\Gỡ cài đặt {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "PMshield - Bảo vệ dữ liệu và khôi phục tệp"
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Mở PMshield ngay"; Flags: postinstall nowait skipifsilent runascurrentuser
+Filename: "{app}\{#AppExeName}"; Description: "Mở PMshield ngay"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-ScheduledTask | Where-Object {{ $_.TaskName -like 'PMshield-history-*' }} | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue"""; Flags: runhidden; RunOnceId: "RemoveHistoryLogonTasks"

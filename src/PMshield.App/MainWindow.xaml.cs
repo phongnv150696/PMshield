@@ -103,7 +103,7 @@ public partial class MainWindow : Window
         try
         {
             var path = ThemeFilePath();
-            File.WriteAllText(path, JsonSerializer.Serialize(new { darkTheme = isDark }));
+            File.WriteAllText(path, JsonSerializer.Serialize(new Dictionary<string, bool> { ["darkTheme"] = isDark }));
         }
         catch { }
     }
@@ -395,7 +395,7 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         IsEnabled = false;
-        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.2";
+        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.3";
         try
         {
             await stopTask;

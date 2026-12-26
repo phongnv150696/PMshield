@@ -22,7 +22,11 @@ internal sealed class Winapp2Session : IDisposable
         {
             ct.ThrowIfCancellationRequested();
             Process process = GetProcess();
-            string request = JsonSerializer.Serialize(new { method, args }, DesktopToolProcess.JsonOptions);
+            string request = JsonSerializer.Serialize(new Dictionary<string, object?>
+            {
+                ["method"] = method,
+                ["args"] = args,
+            }, DesktopToolProcess.JsonOptions);
             await process.StandardInput.WriteLineAsync(request.AsMemory(), ct).ConfigureAwait(false);
             while (await process.StandardOutput.ReadLineAsync(ct).ConfigureAwait(false) is string line)
             {

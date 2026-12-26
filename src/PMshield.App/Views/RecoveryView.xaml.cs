@@ -37,6 +37,7 @@ public partial class RecoveryView : UserControl
     public RecoveryView(Func<Task<bool>> ensureLicensed)
     {
         InitializeComponent();
+        RecoveryGrid.SelectionChanged += Inspect_Click;
         _ensureLicensed = ensureLicensed;
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = Matches;

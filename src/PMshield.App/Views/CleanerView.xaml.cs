@@ -190,7 +190,8 @@ public partial class CleanerView : UserControl
             string[] updated = exclusions.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (!updated.SequenceEqual(settings.GlobalExclusions))
             {
-                var result = await Call<CommandResult>("setSettings", token, new { globalExclusions = updated });
+                var result = await Call<CommandResult>("setSettings", token,
+                    new Dictionary<string, object?> { ["globalExclusions"] = updated });
                 if (!result.Success) throw new InvalidOperationException(result.Error);
                 ResetSummaries();
             }
@@ -328,7 +329,6 @@ public partial class CleanerView : UserControl
     }
 
     private void Groups_SelectionChanged(object sender, SelectionChangedEventArgs e) => _view?.Refresh();
-    private void RuleFocused(object sender, SelectionChangedEventArgs e) { }
 
     private void SelectVisible_Click(object sender, RoutedEventArgs e)
     {
@@ -366,7 +366,12 @@ public partial class CleanerView : UserControl
         {
             if (!analysis.Results.TryGetValue(rule.Id, out var result)) continue;
             bool wasVisible = rule.HasDataOrUnanalyzed;
-            rule.SetCounts(result.Matched ?? new RuleCounts(result.Bytes, result.FileCount, result.RegCount));
+            rule.SetCounts(result.Matched ?? new RuleCounts
+            {
+                Bytes = result.Bytes,
+                FileCount = result.FileCount,
+                RegCount = result.RegCount,
+            });
             if (!rule.HasDataOrUnanalyzed) rule.Chosen = false;
             visibilityChanged |= wasVisible != rule.HasDataOrUnanalyzed;
         }
@@ -436,14 +441,68 @@ public partial class CleanerView : UserControl
     }
 
     private sealed record Catalog { public List<Rule> Entries { get; init; } = []; }
-    internal sealed record RuleCounts(long Bytes, int FileCount, int RegCount);
-    private sealed record Preview(long Bytes, int FileCount, int RegCount, RuleCounts? Matched);
-    private sealed record Analysis(bool Aborted, string? Token, string? Error, Dictionary<string, Preview> Results,
-        long TotalBytes, int TotalFiles, int TotalRegs);
-    private sealed record CommandResult(bool Success, string? Error);
-    private sealed record CleanResult(bool Success, string? Error, long FreedBytes, int DeletedFiles,
-        int DeletedRegs, int SkippedFiles, string[] CleanedIds, SkipReasons? SkipReasons);
-    private sealed record SkipReasons(int Locked, int Changed, int Denied, int Other);
-    private sealed record Settings(string[] GlobalExclusions);
-    private sealed record History(DateTimeOffset Time, long FreedBytes, int DeletedFiles, int DeletedRegs);
+    internal sealed record RuleCounts
+    {
+        public long Bytes { get; init; }
+        public int FileCount { get; init; }
+        public int RegCount { get; init; }
+    }
+
+    private sealed record Preview
+    {
+        public long Bytes { get; init; }
+        public int FileCount { get; init; }
+        public int RegCount { get; init; }
+        public RuleCounts? Matched { get; init; }
+    }
+
+    private sealed record Analysis
+    {
+        public bool Aborted { get; init; }
+        public string? Token { get; init; }
+        public string? Error { get; init; }
+        public Dictionary<string, Preview> Results { get; init; } = [];
+        public long TotalBytes { get; init; }
+        public int TotalFiles { get; init; }
+        public int TotalRegs { get; init; }
+    }
+
+    private sealed record CommandResult
+    {
+        public bool Success { get; init; }
+        public string? Error { get; init; }
+    }
+
+    private sealed record CleanResult
+    {
+        public bool Success { get; init; }
+        public string? Error { get; init; }
+        public long FreedBytes { get; init; }
+        public int DeletedFiles { get; init; }
+        public int DeletedRegs { get; init; }
+        public int SkippedFiles { get; init; }
+        public string[] CleanedIds { get; init; } = [];
+        public SkipReasons? SkipReasons { get; init; }
+    }
+
+    private sealed record SkipReasons
+    {
+        public int Locked { get; init; }
+        public int Changed { get; init; }
+        public int Denied { get; init; }
+        public int Other { get; init; }
+    }
+
+    private sealed record Settings
+    {
+        public string[] GlobalExclusions { get; init; } = [];
+    }
+
+    private sealed record History
+    {
+        public DateTimeOffset Time { get; init; }
+        public long FreedBytes { get; init; }
+        public int DeletedFiles { get; init; }
+        public int DeletedRegs { get; init; }
+    }
 }

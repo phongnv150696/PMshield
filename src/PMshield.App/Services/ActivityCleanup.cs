@@ -84,5 +84,9 @@ internal static class ActivityCleanup
         }
     }
 
-    internal sealed record Result(string Status, string[] Errors);
+    internal sealed record Result
+    {
+        public string Status { get; init; } = "";
+        public string[] Errors { get; init; } = [];
+    }
 }

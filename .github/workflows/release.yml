@@ -309,9 +309,10 @@ jobs:
           3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
 
           ### Thay đổi
-          - Thêm bộ cài đặt Windows ``PMshield-Setup-$version.exe``: tự cài đúng thư mục Program Files, tạo lối tắt và mở PMshield bằng quyền quản trị sau khi cài
-          - **Kiểm tra cập nhật** tải bộ cài đặt và yêu cầu UAC để nâng cấp bản đã cài
-          - Sửa lỗi lịch USB không chạy lại trong ngày sau khi lưu lịch mới
+          - Sửa lỗi mở tab **Dọn dẹp** bị đứng hình rồi tự thoát
+          - Sửa các chức năng không hoạt động sau khi obfuscate: quét/nhập JSON ở Dọn dẹp, Hoạt động, Khôi phục tệp và lịch quét; lưu tùy chọn nâng cao; ghi nhớ giao diện
+          - Bấm vào dòng ở tab **Khôi phục tệp** cập nhật khung xem trước bình thường
+          - Bộ cài đặt tự mở PMshield bằng quyền quản trị sau khi cài để đặt lịch USB khi đăng nhập ngay
           - Tự động build từ mã nguồn mới nhất, obfuscate, self-contained Windows x64, kèm SHA256
 
           ### Kiểm tra toàn vẹn

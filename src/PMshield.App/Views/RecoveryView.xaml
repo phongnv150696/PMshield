@@ -71,7 +71,7 @@
             </WrapPanel>
             <Border Grid.Row="1" Style="{StaticResource GlassCard}" Background="{DynamicResource CardBg}" CornerRadius="12" Padding="10">
                 <views:ActionDataGrid x:Name="RecoveryGrid" AutoGenerateColumns="False" CanUserAddRows="False"
-                          IsReadOnly="True" SelectionMode="Single" SelectionChanged="Inspect_Click" EnableRowVirtualization="True"
+                          IsReadOnly="True" SelectionMode="Single" EnableRowVirtualization="True"
                           HeadersVisibility="Column"
                           Style="{StaticResource ResultGrid}" BorderThickness="0"
                           CellStyle="{StaticResource RecoveryGridCell}"
