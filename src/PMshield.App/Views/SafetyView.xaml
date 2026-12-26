@@ -66,7 +66,7 @@
     <Canvas x:Name="PinnedColumns" Grid.Row="1" HorizontalAlignment="Left" ClipToBounds="True"
             Width="{Binding ViewportWidth, ElementName=ResultsScroll}" IsHitTestVisible="False"
             Visibility="Collapsed">
-     <Rectangle x:Name="PinnedColumnPicture"/>
+     <StackPanel x:Name="PinnedColumnLabels" Orientation="Horizontal"/>
     </Canvas>
    </Grid>
   </Grid>

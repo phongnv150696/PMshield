@@ -22,6 +22,7 @@ public partial class SafetyView : UserControl
     private int _selection;
     private string[] _files = [];
     private string? _folder;
+    private DataGrid? _pinnedGrid;
 
     public SafetyView(Func<Task<bool>> licensed)
     {
@@ -172,7 +173,7 @@ public partial class SafetyView : UserControl
         GroupNavigation.Items.Clear();
         PinnedHeader.Visibility = Visibility.Collapsed;
         PinnedColumns.Visibility = Visibility.Collapsed;
-        PinnedColumnPicture.Fill = null;
+        ClearPinnedColumns();
         if (_report == null) return;
         string term = Search.Text.Trim();
         var textStyle = new Style(typeof(TextBlock), (Style)FindResource("DataGridCellText"));
@@ -204,6 +205,11 @@ public partial class SafetyView : UserControl
                 Style = (Style)FindResource("ResultGrid")
             };
             ScrollViewer.SetVerticalScrollBarVisibility(grid, ScrollBarVisibility.Disabled);
+            grid.ColumnDisplayIndexChanged += (_, _) =>
+            {
+                if (_pinnedGrid == grid) _pinnedGrid = null;
+                _ = Dispatcher.InvokeAsync(UpdatePinnedHeaders, DispatcherPriority.Loaded);
+            };
             grid.PreviewMouseDown += (_, e) =>
             {
                 if (e.ChangedButton != MouseButton.Left || e.ClickCount != 2 || e.OriginalSource is not Visual source) return;
@@ -320,17 +326,10 @@ public partial class SafetyView : UserControl
                 Point position = header.TranslatePoint(new Point(), ResultsScroll);
                 if (position.Y < 0 && header.ActualHeight > 0)
                 {
-                    // Mirror the real header so resized, reordered and horizontally scrolled columns stay aligned.
-                    if (PinnedColumnPicture.Fill is not VisualBrush brush || brush.Visual != header)
-                    {
-                        PinnedColumnPicture.Fill = new VisualBrush(header);
-                        AutomationProperties.SetName(PinnedColumnPicture, string.Join(", ",
-                            grid.Columns.OrderBy(column => column.DisplayIndex).Select(column => column.Header)));
-                    }
-                    Canvas.SetLeft(PinnedColumnPicture, position.X);
-                    Canvas.SetTop(PinnedColumnPicture, Math.Min(0, bottom - header.ActualHeight));
-                    PinnedColumnPicture.Width = header.ActualWidth;
-                    PinnedColumnPicture.Height = header.ActualHeight;
+                    if (_pinnedGrid != grid) BuildPinnedColumns(grid);
+                    Canvas.SetLeft(PinnedColumnLabels, position.X - inner.HorizontalOffset);
+                    Canvas.SetTop(PinnedColumnLabels, Math.Min(0, bottom - header.ActualHeight));
+                    PinnedColumnLabels.MinHeight = header.ActualHeight;
                     PinnedColumns.Visibility = Visibility.Visible;
                     return;
                 }
@@ -339,7 +338,34 @@ public partial class SafetyView : UserControl
         }
 
         PinnedColumns.Visibility = Visibility.Collapsed;
-        PinnedColumnPicture.Fill = null;
+        ClearPinnedColumns();
+    }
+
+    private void ClearPinnedColumns()
+    {
+        _pinnedGrid = null;
+        PinnedColumnLabels.Children.Clear();
+    }
+
+    private void BuildPinnedColumns(DataGrid grid)
+    {
+        PinnedColumnLabels.Children.Clear();
+        PinnedColumnLabels.SetResourceReference(Panel.BackgroundProperty, "SurfaceBg");
+        foreach (var column in grid.Columns.OrderBy(column => column.DisplayIndex))
+        {
+            var label = new TextBlock
+            {
+                Text = (string)column.Header,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Padding = new Thickness(8, 4, 8, 4),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            label.SetBinding(WidthProperty, new Binding(nameof(DataGridColumn.ActualWidth)) { Source = column });
+            PinnedColumnLabels.Children.Add(label);
+        }
+        _pinnedGrid = grid;
     }
 
     private async Task ExportAsync()
