@@ -60,10 +60,10 @@ public partial class UsbHistoryView : UserControl
     {
         bool any = _items.Count > 0;
         EmptyText.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
-        if (!any) EmptyText.Text = "Không tìm thấy thiết bị USB trong lịch sử Windows.";
+        if (!any) EmptyText.Text = "Không tìm thấy thiết bị ngoại vi trong dữ liệu Windows.";
 
         int storageCount = _items.Count(item => item.IsStorage);
-        StatusText.Text = $"{_items.Count} thiết bị · {storageCount} ổ lưu trữ USB";
+        StatusText.Text = $"{_items.Count} thiết bị · {storageCount} thiết bị lưu trữ";
         StatusText.ToolTip = StatusText.Text;
         UpdateSelectionUi();
     }
@@ -86,7 +86,7 @@ public partial class UsbHistoryView : UserControl
         if (!await _ensureLicensed()) return;
 
         NoticeUi.Hide(NoticeBox);
-        SetBusy(true, "Đang quét lịch sử USB…", "Đang phân loại thiết bị theo thông tin Windows.");
+        SetBusy(true, "Đang quét thiết bị ngoại vi…", "Kết quả cho biết thiết bị được nhận diện, không xác nhận đã sao chép tệp.");
         HistoryScanResult result;
         try
         {
@@ -112,10 +112,10 @@ public partial class UsbHistoryView : UserControl
 
     private void ShowScanFailure(string message)
     {
-        NoticeUi.Show(NoticeBox, NoticeText, NoticeKind.Error, "Không thể quét lịch sử USB: " + message);
+        NoticeUi.Show(NoticeBox, NoticeText, NoticeKind.Error, "Không thể quét thiết bị ngoại vi: " + message);
         if (_items.Count == 0)
         {
-            EmptyText.Text = "Không thể quét lịch sử USB. Hãy thử lại.";
+            EmptyText.Text = "Không thể quét thiết bị ngoại vi. Hãy thử lại.";
             EmptyText.Visibility = Visibility.Visible;
             StatusText.Text = "Chưa có dữ liệu";
             StatusText.ToolTip = message;

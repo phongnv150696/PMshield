@@ -1,24 +1,65 @@
-﻿# Identify USB devices by Windows PnP class and transport, not by display name.
+﻿# Inventory the external data ports, not every component on the internal USB bus.
 function Get-USBHistory([switch]$SkipLastConnected) {
     $pnpDevices = @(Get-PnpDevice -ErrorAction Stop)
     $usbDevices = @($pnpDevices | Where-Object InstanceId -Match '^USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}')
-    $diskDevices = @($pnpDevices | Where-Object {
-        $_.Class -eq 'DiskDrive' -and $_.InstanceId -match '^(USBSTOR|SCSI)\\DISK'
-    })
+    $diskDevices = @($pnpDevices | Where-Object Class -eq 'DiskDrive')
     $peripheralChildren = @($pnpDevices | Where-Object {
         ($_.Class -in 'Mouse', 'Keyboard' -and $_.InstanceId -match '^HID\\VID_') -or
             $_.InstanceId -like 'USBPRINT\*'
     })
 
     $enumRoot = 'HKLM:\SYSTEM\CurrentControlSet\Enum'
+    $localContainer = [guid]'00000000-0000-0000-ffff-ffffffffffff'
+    $deviceInfo = @{}
+    $inventoryIds = @($usbDevices.InstanceId + $diskDevices.InstanceId | Where-Object { $_ })
+    if ($inventoryIds.Count -gt 0) {
+        $keys = @('Parent', 'ContainerId', 'InLocalMachineContainer', 'Capabilities',
+            'RemovalPolicy', 'BusReportedDeviceDesc') | ForEach-Object { "DEVPKEY_Device_$_" }
+        foreach ($property in Get-PnpDeviceProperty -InstanceId $inventoryIds -KeyName $keys -ErrorAction SilentlyContinue) {
+            if (-not $deviceInfo.ContainsKey($property.InstanceId)) { $deviceInfo[$property.InstanceId] = @{} }
+            $deviceInfo[$property.InstanceId][$property.KeyName.Substring('DEVPKEY_Device_'.Length)] = $property.Data
+        }
+    }
+
     $usbProperties = @{}
-    $uasContainers = @{}
+    $containers = @{}
+    $externalUsb = @{}
+    $externalContainers = @{}
     foreach ($device in $usbDevices) {
-        $props = Get-ItemProperty -LiteralPath (Join-Path $enumRoot $device.InstanceId) -ErrorAction SilentlyContinue
-        $usbProperties[$device.InstanceId] = $props
+        $id = $device.InstanceId
+        $props = Get-ItemProperty -LiteralPath (Join-Path $enumRoot $id) -ErrorAction SilentlyContinue
+        $usbProperties[$id] = $props
+        $info = $deviceInfo[$id]
         $container = [guid]::Empty
-        if ($props.Service -eq 'UASPStor' -and [guid]::TryParse($props.ContainerID, [ref]$container) -and
-            $container -ne [guid]::Empty -and $container -ne [guid]'00000000-0000-0000-ffff-ffffffffffff') {
+        $containerValue = if ($info.ContainerId) { $info.ContainerId } else { $props.ContainerID }
+        [void][guid]::TryParse([string]$containerValue, [ref]$container)
+        $containers[$id] = $container
+
+        # A USB interface inherits the physical device's evidence below.
+        if ($id -match '^USB\\[^\\]+&MI_[0-9A-F]{2}\\' -or
+            $info.InLocalMachineContainer -eq $true -or $container -eq $localContainer) { continue }
+
+        $capabilities = if ($null -ne $info.Capabilities) { $info.Capabilities } else { $props.Capabilities }
+        # CM_DEVCAP_REMOVABLE or an explicit Windows removal policy.
+        if (($capabilities -band 4) -or $info.RemovalPolicy -in 2, 3) {
+            $externalUsb[$id] = $true
+            if ($container -ne [guid]::Empty) { $externalContainers[$container] = $true }
+        }
+    }
+    foreach ($device in $usbDevices) {
+        $id = $device.InstanceId
+        $info = $deviceInfo[$id]
+        $container = $containers[$id]
+        if ($info.InLocalMachineContainer -eq $true -or $container -eq $localContainer) { continue }
+        if ($externalUsb.ContainsKey([string]$info.Parent) -or $externalContainers.ContainsKey($container)) {
+            $externalUsb[$id] = $true
+        }
+    }
+
+    $uasContainers = @{}
+    foreach ($id in $externalUsb.Keys) {
+        $container = $containers[$id]
+        if ($usbProperties[$id].Service -eq 'UASPStor' -and $container -ne [guid]::Empty) {
             $uasContainers[$container] = $true
         }
     }
@@ -31,7 +72,7 @@ function Get-USBHistory([switch]$SkipLastConnected) {
             $childClasses[$device.InstanceID] = if ($device.InstanceID -like 'USBPRINT\*') { 'Printer' } else { $device.Class }
         }
         foreach ($link in Get-PnpDeviceProperty -InstanceId $peripheralChildren.InstanceId -KeyName 'DEVPKEY_Device_Parent' -ErrorAction SilentlyContinue) {
-            if (-not $usbProperties.ContainsKey([string]$link.Data)) { continue }
+            if (-not $externalUsb.ContainsKey([string]$link.Data)) { continue }
             $class = $childClasses[$link.InstanceId]
             if (-not $class) { continue }
             if (-not $peripheralClasses.ContainsKey($link.Data)) { $peripheralClasses[$link.Data] = @{} }
@@ -39,38 +80,69 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         }
     }
 
-    foreach ($device in $diskDevices) {
-        $id = $device.InstanceId
-        if ($id.StartsWith('SCSI\', [StringComparison]::OrdinalIgnoreCase)) {
-            # A disconnected UASP disk can lose its PnP parent. Its persistent
-            # container ID still ties it to the USB storage controller.
-            $props = Get-ItemProperty -LiteralPath (Join-Path $enumRoot $id) -ErrorAction SilentlyContinue
-            $container = [guid]::Empty
-            $parent = $null
-            $parentProperty = Get-PnpDeviceProperty -InstanceId $id -KeyName 'DEVPKEY_Device_Parent' -ErrorAction SilentlyContinue
-            if ($parentProperty) { $parent = [string]$parentProperty.Data }
-            $hasContainerLink = [guid]::TryParse($props.ContainerID, [ref]$container) -and
-                $container -ne [guid]::Empty -and
-                $container -ne [guid]'00000000-0000-0000-ffff-ffffffffffff' -and
-                $uasContainers.ContainsKey($container)
-            # SCSI disks whose parent is PCI are internal disks.
-            if (-not $hasContainerLink -and $parent -notlike 'USB\*') { continue }
-        }
-        $name = $device.FriendlyName
-        if (-not $name) { $name = 'Ổ lưu trữ USB' }
-        $identity = $id.Split('\')[1].Replace('_', ' ') + ' ' + $name
-        $type = 'Ổ cứng'
-        $isStorage = $true
-        if ($identity -match 'CARD.?READER|MEMORY.?CARD|SD/MMC|MULTI.?CARD|USB.?READER') {
-            $type = 'Đọc thẻ'
-            $isStorage = $false
+    $sdDisks = @{}
+    $mmcDisks = @{}
+    if (-not $SkipLastConnected) {
+        # The storage bus is useful when a PCIe SD reader exposes the card as SCSI.
+        foreach ($disk in Get-Disk -ErrorAction SilentlyContinue) {
+            if ($disk.BusType -notin 'SD', 'MMC' -or $disk.Path -notmatch '^\\\\\?\\([^#]+)#([^#]+)#([^#]+)#') { continue }
+            $id = '{0}\{1}\{2}' -f $Matches[1], $Matches[2], $Matches[3]
+            if ($disk.BusType -eq 'SD') { $sdDisks[$id] = $true }
+            else { $mmcDisks[$id] = $true }
         }
 
+        foreach ($reader in $pnpDevices | Where-Object {
+            $_.Class -in 'SDHost', 'MTD' -and $_.FriendlyName -match '(?i)\b(?:Card\s*Reader|SD/MMC|SD\s+Host)\b'
+        }) {
+            $rows.Add((New-USBHistoryRow $reader $reader.FriendlyName 'Đầu đọc SD/microSD' $false))
+        }
+    }
+
+    foreach ($device in $diskDevices) {
+        $id = $device.InstanceId
+        $info = $deviceInfo[$id]
+        $name = $device.FriendlyName
+        $identity = ($id + ' ' + $name).Replace('_', ' ')
+        if (-not $SkipLastConnected -and -not $mmcDisks.ContainsKey($id) -and
+            ($sdDisks.ContainsKey($id) -or
+            ($id -match '^(?:SD|SDSTOR)\\' -and $identity -notmatch '\b(?:EMMC|MMC)\b'))) {
+            if (-not $name) { $name = 'Thẻ nhớ' }
+            $rows.Add((New-USBHistoryRow $device $name 'Thẻ SD/microSD' $true -ReadOnly))
+            continue
+        }
+        if ($id -notmatch '^(USBSTOR|SCSI)\\DISK' -or $info.InLocalMachineContainer -eq $true) { continue }
+
+        $props = Get-ItemProperty -LiteralPath (Join-Path $enumRoot $id) -ErrorAction SilentlyContinue
+        $container = [guid]::Empty
+        $containerValue = if ($info.ContainerId) { $info.ContainerId } else { $props.ContainerID }
+        [void][guid]::TryParse([string]$containerValue, [ref]$container)
+        $parent = [string]$info.Parent
+        # Disconnected disks can lose their parents. A matching external container
+        # can still tie a USBSTOR disk or a UASP disk to its physical USB device.
+        if ($container -eq $localContainer -or $parent -like 'PCI\*') { continue }
+        $externalParent = $externalUsb.ContainsKey($parent)
+        if ($id -like 'SCSI\*') {
+            if (-not (($externalParent -and $usbProperties[$parent].Service -eq 'UASPStor') -or
+                $uasContainers.ContainsKey($container))) { continue }
+        }
+        elseif (-not ($externalParent -or $externalContainers.ContainsKey($container))) { continue }
+
+        if (-not $name) { $name = 'Thiết bị lưu trữ USB' }
+        $type = 'Lưu trữ USB'
+        $isStorage = $true
+        if ($identity -match 'CARD.?READER|MEMORY.?CARD|SD/MMC|MULTI.?CARD|USB.?READER') {
+            $type = 'Đầu đọc thẻ USB'
+            $isStorage = $false
+        }
+        elseif ($identity -match '\b(?:MICRO[\s-]?SD|SDHC|SDXC)\b') {
+            $type = 'Thẻ SD/microSD'
+        }
         $rows.Add((New-USBHistoryRow $device $name $type $isStorage))
     }
 
     foreach ($device in $usbDevices) {
         $id = $device.InstanceId
+        if (-not $externalUsb.ContainsKey($id)) { continue }
         $props = $usbProperties[$id]
         $service = $props.Service
         $classes = $peripheralClasses[$id]
@@ -81,17 +153,19 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         $isHub = $service -in 'USBHUB', 'USBHUB3' -or $props.CompatibleIDs -match '^USB\\CLASS_09(?:&|$)'
         # CCID smart-card readers (class 0B) are distinct from USB mass storage (class 08).
         $isSmartCardReader = $device.Class -eq 'SmartCardReader' -or $props.CompatibleIDs -match '^USB\\CLASS_0B(?:&|$)'
-        $nameForClassification = (($device.FriendlyName, $props.DeviceDesc, $props.CompatibleIDs) -join ' ')
+        $nameForClassification = (($device.FriendlyName, $deviceInfo[$id].BusReportedDeviceDesc, $props.DeviceDesc, $props.CompatibleIDs) -join ' ')
         $isPhone = $device.Class -eq 'WPD' -or $service -eq 'WUDFWpdMtp' -or
             $nameForClassification -match '(?i)Android|MTP|Portable Device|Phone|Smartphone|Galaxy|Pixel'
         $isMassStorage = -not ($isSmartCardReader -or $isPhone) -and
             ($service -in 'USBSTOR', 'UASPStor' -or $props.CompatibleIDs -match '^USB\\CLASS_08(?:&|$)')
         $isController = $service -in 'USBXHCI', 'USBEHCI', 'USBOHCI', 'USBUHCI'
+        if ($isController) { continue }
+        $isCardReader = $isMassStorage -and $nameForClassification -match 'Card\s*Reader|SD/MMC|Multi.?Card'
         $type = if ($isHub) { 'Hub USB' }
         elseif ($isSmartCardReader) { 'Đầu đọc thẻ thông minh' }
-        elseif ($isPhone) { 'Dien thoai / Android (MTP)' }
+        elseif ($isPhone) { 'Điện thoại / MTP' }
+        elseif ($isCardReader) { 'Đầu đọc thẻ USB' }
         elseif ($isMassStorage) { 'Lưu trữ USB' }
-        elseif ($isController) { 'Điều khiển USB' }
         elseif ($isPrinter) { 'Máy in' }
         elseif ($isMouse -and $isKeyboard) { 'Chuột/bàn phím' }
         elseif ($isMouse) { 'Chuột' }
@@ -100,9 +174,12 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         elseif ($device.Class -eq 'HIDClass' -or $service -eq 'HidUsb') { 'USB nhập liệu' }
         else { 'USB khác' }
         $name = $device.FriendlyName
+        if (-not $name -or $service -eq 'USBCCGP') {
+            if ($deviceInfo[$id].BusReportedDeviceDesc) { $name = $deviceInfo[$id].BusReportedDeviceDesc }
+        }
         if (-not $name) { $name = $props.DeviceDesc -replace '^.*%;', '' }
         if (-not $name) { $name = 'Thiết bị USB' }
-        $rows.Add((New-USBHistoryRow $device $name $type $isMassStorage ($isHub -or $isController)))
+        $rows.Add((New-USBHistoryRow $device $name $type ($isMassStorage -and -not $isCardReader) $isHub))
     }
 
     if (-not $SkipLastConnected -and $rows.Count -gt 0) {
@@ -117,6 +194,10 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         foreach ($row in $rows) { $row.LastConnected = $lastArrivals[$row.InstanceID] }
     }
 
+    if (-not $SkipLastConnected) {
+        foreach ($display in Get-ActiveHdmiDisplays) { $rows.Add($display) }
+    }
+
     # Sort by the arrival instant before formatting it in local time for display.
     $rows | Sort-Object @{ Expression = 'LastConnected'; Descending = $true },
         @{ Expression = 'IsStorage'; Descending = $true }, FriendlyName, InstanceID | ForEach-Object {
@@ -127,7 +208,25 @@ function Get-USBHistory([switch]$SkipLastConnected) {
         }
 }
 
-function New-USBHistoryRow($Device, [string]$Name, [string]$Type, [bool]$IsStorage, [bool]$IsInfrastructure = $false) {
+function Get-ActiveHdmiDisplays {
+    # WMI reports the active signal type, not a plug-in history.
+    $outputs = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorConnectionParams -ErrorAction SilentlyContinue |
+        Where-Object { $_.Active -and $_.VideoOutputTechnology -eq 5 })
+    if ($outputs.Count -eq 0) { return }
+
+    $names = @{}
+    foreach ($monitor in Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue) {
+        $names[$monitor.InstanceName] = -join ($monitor.UserFriendlyName | Where-Object { $_ } | ForEach-Object { [char]$_ })
+    }
+    foreach ($output in $outputs) {
+        $name = $names[$output.InstanceName]
+        if (-not $name) { $name = 'Màn hình ngoài' }
+        $device = [pscustomobject]@{ InstanceID = ($output.InstanceName -replace '_\d+$'); Class = 'Monitor'; Present = $true }
+        New-USBHistoryRow $device $name 'Màn hình HDMI' $false
+    }
+}
+
+function New-USBHistoryRow($Device, [string]$Name, [string]$Type, [bool]$IsStorage, [bool]$IsInfrastructure = $false, [switch]$ReadOnly) {
     $validId = $Device.InstanceID -match '^(?:(?:USBSTOR|SCSI)\\DISK[A-Z0-9_&.+-]*|USB\\VID_[A-F0-9]{4}&PID_[A-F0-9]{4}[A-Z0-9_&.+-]*)\\[A-Z0-9_&.+-]+$'
     [pscustomobject]@{
         InstanceID = $Device.InstanceId
@@ -137,7 +236,7 @@ function New-USBHistoryRow($Device, [string]$Name, [string]$Type, [bool]$IsStora
         IsStorage = $IsStorage
         IsInfrastructure = $IsInfrastructure
         Present = $Device.Present
-        CanDelete = $validId -and -not $IsInfrastructure -and $Device.Present -eq $false
+        CanDelete = $validId -and -not $ReadOnly -and -not $IsInfrastructure -and $Device.Present -eq $false
         LastConnected = $null
     }
 }

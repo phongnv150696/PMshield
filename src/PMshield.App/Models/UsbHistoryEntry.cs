@@ -86,6 +86,7 @@ public sealed class UsbHistoryEntry : INotifyPropertyChanged
         {
             if (CanDelete) return "";
             if (IsInfrastructure) return "Hub và bộ điều khiển USB chỉ hiển thị để xem.";
+            if (DeviceClass == "Monitor") return "Màn hình HDMI đang hoạt động, chỉ xem.";
             if (Present) return "Thiết bị đang kết nối. Hãy ngắt kết nối rồi quét lại.";
             return "Windows chưa xác nhận có thể xóa mục này an toàn.";
         }

@@ -19,11 +19,11 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Lịch sử Thiết bị USB" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" />
+                <TextBlock Text="Thiết bị ngoại vi" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextDark}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <Button x:Name="ScanButton" Content="Quét" Style="{StaticResource PrimaryButton}"
-                        Click="Scan_Click" AutomationProperties.Name="Quét lịch sử USB" />
+                        Click="Scan_Click" AutomationProperties.Name="Quét lịch sử USB" ToolTip="Quét USB/USB-C, đầu đọc và thẻ SD/microSD, cùng màn hình HDMI đang hoạt động." />
                 <Button x:Name="DeleteSelectedButton" Content="Xóa mục đã chọn" Style="{StaticResource DangerButton}"
                         Margin="10,0,0,0" IsEnabled="False" Click="DeleteSelected_Click" />
             </StackPanel>

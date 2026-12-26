@@ -11,6 +11,10 @@ có đủ chức năng và được kiểm thử tương đương.
 3. Bấm **Cài đặt**, chờ cài xong; giữ chọn **Mở PMshield ngay** rồi bấm **Hoàn tất**.
 4. PMshield tự cài vào `C:\Program Files\PMshield`, tạo lối tắt Desktop/Start Menu và mở sẵn quyền quản trị để đặt lịch USB khi đăng nhập.
 
+## Có gì mới ở 0.5.7
+
+- Quét thiết bị qua cổng USB/USB-C bên ngoài, đầu đọc và thẻ SD/microSD; hiển thị màn hình HDMI đang hoạt động. Bỏ qua các linh kiện dùng USB nội bộ.
+
 ## Có gì mới ở 0.5.6
 
 - Phân loại đúng đầu đọc thẻ thông minh USB (CCID); không còn hiển thị nhầm thành ổ cứng.
@@ -26,7 +30,7 @@ có đủ chức năng và được kiểm thử tương đương.
 - Bộ cài đặt tự mở PMshield bằng quyền quản trị sau khi cài để đặt lịch USB khi đăng nhập ngay.
 - Bấm vào dòng ở tab Khôi phục tệp cập nhật khung xem trước bình thường.
 
-## Trạng thái hiện tại — 0.5.6
+## Trạng thái hiện tại — 0.5.7
 
 Đã có:
 
@@ -53,8 +57,8 @@ có đủ chức năng và được kiểm thử tương đương.
   - Khi chạy bằng quyền quản trị có thể xóa cả hồ sơ `wlan:` lẫn bản ghi lịch sử `history:`;
     script gốc giữ nguyên quy tắc không quên WiFi đang kết nối.
 - **Lịch sử USB** (dùng lại `cleaner.ps1`, `usb-history.ps1`):
-  - Quét lịch sử thiết bị USB đã kết nối, phân loại tiếng Việt (Ổ cứng, USB khác, Điện thoại,
-    Hub USB, Bàn phím, Chuột, Máy in, ...), đánh dấu ổ lưu trữ.
+  - Quét thiết bị qua USB-A hoặc USB-C có dữ liệu, đầu đọc và thẻ SD/microSD Windows nhận diện,
+    cùng màn hình HDMI đang hoạt động. Kết quả không chứng minh đã truyền tệp hoặc cho biết hình dạng cổng USB.
   - Thiết bị đang cắm và hub/bộ điều khiển USB chỉ để xem (không chọn được): hiện “Đang kết nối”
     hoặc “Chỉ xem” kèm lý do.
   - Bấm vào dòng để chọn, giữ **Ctrl** hoặc **Shift** để chọn nhiều, hoặc dùng **Chọn tất cả ổ lưu trữ** (chỉ áp dụng cho ổ lưu trữ đã ngắt kết nối,
@@ -208,7 +212,7 @@ Mỗi bản phát hành tạo thêm `PMshield-Setup-<version>.exe` bằng Inno S
 Build thử bộ cài từ máy phát triển (sau khi đã publish vào `publish\PMshield-win-x64`):
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.6 .\installer\PMshield.iss
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.7 .\installer\PMshield.iss
 ```
 
 ## Phát hành tự động lên GitHub
@@ -251,13 +255,13 @@ Nếu muốn chạy build thủ công không cần commit mới:
 
 ### Lưu ý về phiên bản
 
-Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.6</Version>`).
+Phiên bản được đọc từ file [PMshield.App.csproj](src/PMshield.App/PMshield.App.csproj) (dòng `<Version>0.5.7</Version>`).
 
 Khi phát hành phiên bản mới:
 
-1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.7`)
+1. Cập nhật `<Version>` trong csproj (ví dụ: `0.5.8`)
 2. Commit và push thay đổi
-3. GitHub sẽ tự động build và tạo release với tag `v0.5.7` (kèm ZIP, bộ cài và checksum)
+3. GitHub sẽ tự động build và tạo release với tag `v0.5.8` (kèm ZIP, bộ cài và checksum)
 
 ### Kiểm tra cập nhật trong ứng dụng
 
