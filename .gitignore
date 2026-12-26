@@ -1,0 +1,49 @@
+# Build artifacts
+bin/
+obj/
+publish/
+dist/
+
+# Binaries (cho phép tài nguyên Backend bắt buộc của bản phát hành)
+*.dll
+*.exe
+*.pdb
+*.obj
+*.cache
+
+# Keep required backend runtime assets
+!backend/testdisk/*.dll
+!backend/testdisk/*.exe
+!backend/lastactivityview/*.exe
+
+# Keep only source code assets
+!src/PMshield.App/Assets/*.png
+!src/PMshield.App/Assets/*.ico
+!src/PMshield.App/Assets/*.pem
+
+# NuGet
+*.nupkg
+packages/
+!packages/build/
+
+# Obfuscar
+obfuscated/
+obfuscar.xml
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
+
+# Temp
+*.tmp
+*.temp
+~*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Sensitive
+src/PMshield.App/Assets/license-private.pem
