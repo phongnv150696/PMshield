@@ -13,9 +13,9 @@
     <Product>PMshield</Product>
     <AssemblyTitle>PMshield</AssemblyTitle>
     <Description>PMshield - Bảo vệ dữ liệu và khôi phục tệp (bản .NET)</Description>
-    <Version>0.5.8</Version>
-    <FileVersion>0.5.8.0</FileVersion>
-    <InformationalVersion>0.5.8</InformationalVersion>
+    <Version>0.5.9</Version>
+    <FileVersion>0.5.9.0</FileVersion>
+    <InformationalVersion>0.5.9</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -44,6 +44,7 @@
     <Content Include="..\..\backend\lastactivityview\*" Link="Backend\lastactivityview\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\backend\testdisk\*" Link="Backend\testdisk\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\backend\desktop-tools.js;..\..\backend\photorec-runner.js;..\..\backend\THIRD_PARTY_NOTICES.md" Link="Backend\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\backend\safety-check.ps1" Link="Backend\safety-check.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\backend\scanner.ps1" Link="Backend\scanner.ps1">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

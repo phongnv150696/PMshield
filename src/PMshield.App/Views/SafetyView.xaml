@@ -1,0 +1,64 @@
+<UserControl x:Class="PMshield.App.Views.SafetyView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Foreground="{DynamicResource TextDark}">
+ <Grid Margin="20">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+  </Grid.RowDefinitions>
+  <TextBlock FontSize="24" FontWeight="SemiBold" Text="Kiểm tra an toàn máy"/>
+  <WrapPanel Grid.Row="1" Margin="0,12,0,6">
+   <Button x:Name="Scan" Style="{StaticResource PrimaryButton}" Content="Kiểm tra ngay"/>
+   <Button x:Name="Stop" Style="{StaticResource SecondaryButton}" Margin="6,0" Content="Dừng" IsEnabled="False"/>
+   <Button x:Name="Export" Style="{StaticResource SecondaryButton}" Content="Xuất Excel…" IsEnabled="False"/>
+   <ComboBox x:Name="Days" Margin="10,2" SelectedIndex="1" ToolTip="Khoảng thời gian xem hoạt động" AutomationProperties.Name="Khoảng thời gian xem hoạt động">
+    <ComboBoxItem Content="Trong 1 ngày"/><ComboBoxItem Content="Trong 7 ngày"/><ComboBoxItem Content="Trong 30 ngày"/>
+   </ComboBox>
+  </WrapPanel>
+  <StackPanel Grid.Row="2">
+  <Expander Header="Tùy chọn cho người hỗ trợ" Foreground="{DynamicResource TextDark}">
+   <WrapPanel Margin="4">
+    <Button x:Name="Files" Style="{StaticResource SecondaryButton}" Content="Chọn tệp…" ToolTip="Thêm thông tin về tệp vào lần kiểm tra tới"/>
+    <Button x:Name="WebFolder" Margin="6,0" Style="{StaticResource SecondaryButton}" Content="Chọn thư mục web…" ToolTip="Lập danh mục tệp của trang web do bạn quản lý"/>
+    <CheckBox x:Name="Technical" Content="Hiện chi tiết kỹ thuật" VerticalAlignment="Center" Foreground="{DynamicResource TextDark}"/>
+   </WrapPanel>
+  </Expander>
+  <TextBlock x:Name="Scope" TextWrapping="Wrap"/>
+  <TextBlock x:Name="Status" Margin="0,5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+    Text="Kiểm tra ứng dụng, kết nối mạng và cài đặt trên máy này."/></StackPanel>
+  <WrapPanel Grid.Row="3" Margin="0,4,0,8">
+   <TextBlock VerticalAlignment="Center" Text="Tìm trong kết quả "/>
+   <TextBox x:Name="Search" Width="150" Margin="0,0,12,0" AutomationProperties.Name="Tìm trong kết quả"/>
+   <CheckBox x:Name="Attention" Content="Chỉ mục cần chú ý" VerticalAlignment="Center" Foreground="{DynamicResource TextDark}" Margin="0,0,10,0"/><TextBlock VerticalAlignment="Center" Text="Lần kiểm tra đã lưu "/>
+   <ComboBox x:Name="History" MinWidth="150" AutomationProperties.Name="Lần kiểm tra đã lưu"/>
+  </WrapPanel>
+  <Grid Grid.Row="4">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="205"/>
+    <ColumnDefinition Width="*"/>
+   </Grid.ColumnDefinitions>
+   <DockPanel Margin="0,0,12,0">
+    <TextBlock DockPanel.Dock="Top" Text="Danh sách bảng" FontWeight="SemiBold" Margin="8,4,0,8"/>
+    <ListBox x:Name="GroupNavigation" Background="{DynamicResource CardBg}" Foreground="{DynamicResource TextDark}"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+             AutomationProperties.Name="Danh sách bảng kết quả"/>
+   </DockPanel>
+   <Grid x:Name="TablePane" Grid.Column="1">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <Border x:Name="PinnedHeader" Visibility="Collapsed" Background="{DynamicResource SurfaceBg}"
+            CornerRadius="6" Padding="10,8" Margin="0,0,0,4">
+     <TextBlock x:Name="CurrentTableTitle" TextWrapping="Wrap" FontWeight="SemiBold"/>
+    </Border>
+    <ScrollViewer x:Name="ResultsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" CanContentScroll="False"
+                  AutomationProperties.Name="Các bảng kết quả">
+     <StackPanel x:Name="Results"/>
+    </ScrollViewer>
+   </Grid>
+  </Grid>
+ </Grid>
+</UserControl>

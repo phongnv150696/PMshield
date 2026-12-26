@@ -65,8 +65,8 @@ Remove-Item $configPath -Force
 Remove-Item (Join-Path $outputPath 'obfuscar.log') -Force -ErrorAction SilentlyContinue
 
 $backendCount = (Get-ChildItem (Join-Path $outputPath 'Backend') -Recurse -File | Measure-Object).Count
-if ($backendCount -ne 33) {
-    throw "Expected 33 Backend files, found $backendCount."
+if ($backendCount -ne 34) {
+    throw "Expected 34 Backend files, found $backendCount."
 }
 
 Write-Host "Published obfuscated PMshield to $outputPath"

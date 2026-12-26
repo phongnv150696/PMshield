@@ -206,7 +206,7 @@ jobs:
           if (-not (Test-Path (Join-Path $pubPath 'PMshield.exe'))) { throw 'Missing PMshield.exe' }
           if (-not (Test-Path (Join-Path $pubPath 'PMshield.dll'))) { throw 'Missing PMshield.dll' }
           $backendFiles = (Get-ChildItem (Join-Path $pubPath 'Backend') -File -Recurse | Measure-Object).Count
-          if ($backendFiles -ne 33) { throw "Expected 33 Backend files, found $backendFiles" }
+          if ($backendFiles -ne 34) { throw "Expected 34 Backend files, found $backendFiles" }
           Write-Host "Release validation passed: $($backendFiles) Backend files"
 
       - name: Create ZIP archive
@@ -309,7 +309,7 @@ jobs:
           3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
 
           ### Thay đổi
-          - Cho phép xóa bản ghi thiết bị ngoại vi đã ngắt kết nối, kể cả USB JTAG/serial, hub USB và các mục SD/microSD có trong danh sách. Thiết bị đang kết nối không thể chọn để xóa.
+          - Thêm Kiểm tra an toàn máy: chỉ các bảng có đánh giá mới hiện Mức chú ý. Bảng cuộn bằng con lăn và giữ tiêu đề bảng đang xem; thông tin máy nằm ở Trang chủ.
 
           ### Kiểm tra toàn vẹn
           So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng

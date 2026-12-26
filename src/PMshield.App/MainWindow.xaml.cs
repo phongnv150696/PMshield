@@ -40,6 +40,7 @@ public partial class MainWindow : Window
         NavList.ItemsSource = new[]
         {
             new NavItem("home", "Trang chủ", Icons.Home),
+            new NavItem("safety", "Kiểm tra an toàn máy", Icons.Activity),
             new NavItem("wifi", "Lịch sử WiFi", Icons.Wifi),
             new NavItem("usb", "Lịch sử USB", Icons.Usb),
             new NavItem("activity", "Hoạt động", Icons.Activity),
@@ -189,6 +190,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _licenseTimer.Stop();
+        if (_pages.TryGetValue("safety", out var safety) && safety is SafetyView view) view.StopScan();
         base.OnClosed(e);
     }
 
@@ -395,7 +397,7 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         IsEnabled = false;
-        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.8";
+        StatusBarText.Text = "Đang hoàn tất thao tác đã hẹn…  |  PMshield v0.5.9";
         try
         {
             await stopTask;
@@ -430,6 +432,7 @@ public partial class MainWindow : Window
     private UIElement CreatePage(NavItem item) => item.Key switch
     {
         "home" => new HomeView(),
+        "safety" => new SafetyView(EnsureLicensedAsync),
         "wifi" => new WifiHistoryView(_scheduler, EnsureLicensedAsync),
         "usb" => new UsbHistoryView(_scheduler, EnsureLicensedAsync),
         "schedules" => new HistorySchedulesView(_scheduler, this, scope => scope switch

@@ -74,7 +74,7 @@ $obfuscarPath = [IO.Path]::GetFullPath($ObfuscarPath)
 $stagingPath = Join-Path ([IO.Path]::GetTempPath()) "pmshield-release-$Version-$([Guid]::NewGuid().ToString('N'))"
 $zipPath = Join-Path $distPath "PMshield-$Version-win-x64.zip"
 $checksumPath = "$zipPath.sha256"
-$expectedBackendCount = 33
+$expectedBackendCount = 34
 
 function Invoke-Native {
     param(
