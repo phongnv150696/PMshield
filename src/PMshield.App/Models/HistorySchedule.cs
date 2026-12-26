@@ -59,16 +59,29 @@ public sealed class HistoryScheduleStatus
             string action = Schedule.Action == "scan" ? "Chỉ quét" :
                 scope == "activity" ? "Xóa lịch sử cá nhân" : "Quét và xóa";
             if (Schedule.Cadence == "logon")
-                details.Add(action + " khi đăng nhập Windows" +
+                details.Add("Lịch sắp tới: " + action + " khi đăng nhập Windows" +
                     (scope == "usb" && Schedule.Action == "delete" ? " (quyền quản trị)" : ""));
             else if (NextAt is DateTime nextAt)
-                details.Add(action + " lúc " + FormatTime(nextAt));
+                details.Add("Lịch sắp tới: " + action + " lúc " + FormatTime(nextAt));
+            else
+                details.Add("Lịch sắp tới: Chưa xác định");
         }
-        if (LastRun is not null)
-            details.Add("Lần gần nhất " + FormatTime(LastRun.LocalTime) + ": " + LastRun.Message);
-        return string.Join(" · ", details);
-    }
+        else
+            details.Add("Lịch sắp tới: Chưa đặt lịch");
 
+        if (LastRun is not null)
+            details.Add("Lần gần nhất: " + FormatTime(LastRun.LocalTime));
+        else
+            details.Add("Lần gần nhất: Chưa chạy");
+
+        string result = LastRun is null
+            ? "Chưa có kết quả"
+            : string.IsNullOrWhiteSpace(LastRun.Message)
+                ? (LastRun.Failed ? "Thất bại" : "Hoàn tất")
+                : (LastRun.Failed ? "Thất bại - " : "Hoàn tất - ") + LastRun.Message;
+        details.Add("Kết quả: " + result);
+        return string.Join(Environment.NewLine, details);
+    }
     private static string FormatTime(DateTime time) => time.ToString("HH:mm dd/MM/yy", CultureInfo.InvariantCulture);
 }
 

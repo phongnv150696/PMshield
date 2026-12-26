@@ -46,7 +46,15 @@ function Get-USBHistory([switch]$SkipLastConnected) {
             # container ID still ties it to the USB storage controller.
             $props = Get-ItemProperty -LiteralPath (Join-Path $enumRoot $id) -ErrorAction SilentlyContinue
             $container = [guid]::Empty
-            if (-not [guid]::TryParse($props.ContainerID, [ref]$container) -or -not $uasContainers.ContainsKey($container)) { continue }
+            $parent = $null
+            $parentProperty = Get-PnpDeviceProperty -InstanceId $id -KeyName 'DEVPKEY_Device_Parent' -ErrorAction SilentlyContinue
+            if ($parentProperty) { $parent = [string]$parentProperty.Data }
+            $hasContainerLink = [guid]::TryParse($props.ContainerID, [ref]$container) -and
+                $container -ne [guid]::Empty -and
+                $container -ne [guid]'00000000-0000-0000-ffff-ffffffffffff' -and
+                $uasContainers.ContainsKey($container)
+            # SCSI disks whose parent is PCI are internal disks.
+            if (-not $hasContainerLink -and $parent -notlike 'USB\*') { continue }
         }
         $name = $device.FriendlyName
         if (-not $name) { $name = 'Ổ lưu trữ USB' }
@@ -72,18 +80,21 @@ function Get-USBHistory([switch]$SkipLastConnected) {
             $service -in 'USBPRINT', 'DOT4USB' -or $props.CompatibleIDs -match '^USB\\CLASS_07(?:&|$)'
         $isHub = $service -in 'USBHUB', 'USBHUB3' -or $props.CompatibleIDs -match '^USB\\CLASS_09(?:&|$)'
         # USBSTOR / UASPStor are drivers for attached storage devices, not host controllers.
-        $isMassStorage = $service -in 'USBSTOR', 'UASPStor' -or
+        $nameForClassification = (($device.FriendlyName, $props.DeviceDesc, $props.CompatibleIDs) -join ' ')
+        $isPhone = $device.Class -eq 'WPD' -or $service -eq 'WUDFWpdMtp' -or
+            $nameForClassification -match '(?i)Android|MTP|Portable Device|Phone|Smartphone|Galaxy|Pixel'
+        $isMassStorage = -not $isPhone -and ($service -in 'USBSTOR', 'UASPStor' -or
             ($props.CompatibleIDs -match '^USB\\CLASS_08(?:&|$)') -or
-            ($props.DeviceDesc -match 'Mass Storage|USB Mass Storage|Flash Drive|Disk Drive|Thumb Drive|Pen Drive|Memory Card|Card Reader')
+            ($props.DeviceDesc -match 'Mass Storage|USB Mass Storage|Flash Drive|Disk Drive|Thumb Drive|Pen Drive|Memory Card|Card Reader'))
         $isController = $service -in 'USBXHCI', 'USBEHCI', 'USBOHCI', 'USBUHCI'
-        $type = if ($isHub) { 'Hub USB' }
+        $type = if ($isPhone) { 'Dien thoai / Android (MTP)' }
+        elseif ($isHub) { 'Hub USB' }
         elseif ($isMassStorage) { 'Ổ cứng' }
         elseif ($isController) { 'Điều khiển USB' }
         elseif ($isPrinter) { 'Máy in' }
         elseif ($isMouse -and $isKeyboard) { 'Chuột/bàn phím' }
         elseif ($isMouse) { 'Chuột' }
         elseif ($isKeyboard) { 'Bàn phím' }
-        elseif ($device.Class -eq 'WPD' -or $service -eq 'WUDFWpdMtp') { 'Điện thoại' }
         elseif ($service -eq 'USBCCGP') { 'USB đa năng' }
         elseif ($device.Class -eq 'HIDClass' -or $service -eq 'HidUsb') { 'USB nhập liệu' }
         else { 'USB khác' }
