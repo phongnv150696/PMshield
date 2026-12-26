@@ -66,14 +66,49 @@ jobs:
           $pubPath = 'publish\PMshield-win-x64'
           $obfOut = Join-Path $pubPath 'obfuscated'
           
-          # Find WindowsDesktop reference assemblies
-          $dotnetRoot = & dotnet --property:Prefix | Select-Object -First 1
-          $refPath = Get-ChildItem (Join-Path $dotnetRoot 'packs\Microsoft.WindowsDesktop.App.Ref') -Directory | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName 'ref\net8.0' }
-          $coreRef = Get-ChildItem (Join-Path $dotnetRoot 'packs\Microsoft.NETCore.App.Ref') -Directory | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName 'ref\net8.0' }
-          
-          if (-not $refPath -or -not $coreRef) {
-            throw "Could not find reference assemblies"
+          # Get .NET installation directory from environment
+          $dotnetRoot = $env:DOTNET_ROOT
+          if (-not $dotnetRoot) {
+            $dotnetRoot = Split-Path (Get-Command dotnet).Source
           }
+          
+          Write-Host "DOTNET_ROOT: $dotnetRoot"
+          
+          # Find WindowsDesktop reference assemblies
+          $desktopPackPath = Join-Path $dotnetRoot 'packs\Microsoft.WindowsDesktop.App.Ref'
+          $corePackPath = Join-Path $dotnetRoot 'packs\Microsoft.NETCore.App.Ref'
+          
+          Write-Host "Looking for packs in: $desktopPackPath"
+          Write-Host "Looking for packs in: $corePackPath"
+          
+          if (-not (Test-Path $desktopPackPath)) {
+            throw "WindowsDesktop.App.Ref pack not found at: $desktopPackPath"
+          }
+          
+          if (-not (Test-Path $corePackPath)) {
+            throw "NETCore.App.Ref pack not found at: $corePackPath"
+          }
+          
+          $refPath = Get-ChildItem $desktopPackPath -Directory | Select-Object -First 1 | ForEach-Object { 
+            $refDir = Join-Path $_.FullName 'ref\net8.0'
+            if (Test-Path $refDir) { $refDir } else { $null }
+          }
+          
+          $coreRef = Get-ChildItem $corePackPath -Directory | Select-Object -First 1 | ForEach-Object {
+            $refDir = Join-Path $_.FullName 'ref\net8.0'
+            if (Test-Path $refDir) { $refDir } else { $null }
+          }
+          
+          if (-not $refPath) {
+            throw "Could not find WindowsDesktop reference assemblies (net8.0)"
+          }
+          
+          if (-not $coreRef) {
+            throw "Could not find NETCore reference assemblies (net8.0)"
+          }
+          
+          Write-Host "Reference path: $refPath"
+          Write-Host "Core reference path: $coreRef"
           
           $config = @"
           <?xml version="1.0" encoding="utf-8"?>
