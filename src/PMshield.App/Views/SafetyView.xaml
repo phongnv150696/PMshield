@@ -2,6 +2,11 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Foreground="{DynamicResource TextDark}">
+ <UserControl.Resources>
+  <DataTemplate x:Key="SafetyColumnHeader">
+   <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+  </DataTemplate>
+ </UserControl.Resources>
  <Grid Margin="20">
   <Grid.RowDefinitions>
    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
@@ -58,6 +63,11 @@
                   AutomationProperties.Name="Các bảng kết quả">
      <StackPanel x:Name="Results"/>
     </ScrollViewer>
+    <Canvas x:Name="PinnedColumns" Grid.Row="1" HorizontalAlignment="Left" ClipToBounds="True"
+            Width="{Binding ViewportWidth, ElementName=ResultsScroll}" IsHitTestVisible="False"
+            Visibility="Collapsed">
+     <Rectangle x:Name="PinnedColumnPicture"/>
+    </Canvas>
    </Grid>
   </Grid>
  </Grid>

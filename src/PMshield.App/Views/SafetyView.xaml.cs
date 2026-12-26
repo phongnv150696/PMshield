@@ -3,7 +3,11 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using PMshield.App.Services;
@@ -43,7 +47,8 @@ public partial class SafetyView : UserControl
             ResultsScroll.ScrollToVerticalOffset(ResultsScroll.VerticalOffset - e.Delta / 120.0 * scrollStep);
             e.Handled = true;
         };
-        ResultsScroll.ScrollChanged += (_, _) => UpdateCurrentTableTitle();
+        ResultsScroll.ScrollChanged += (_, _) => UpdatePinnedHeaders();
+        Results.SizeChanged += (_, _) => UpdatePinnedHeaders();
         Files.Click += (_, _) =>
         {
             if (_files.Length > 0) _files = [];
@@ -166,11 +171,13 @@ public partial class SafetyView : UserControl
         Results.Children.Clear();
         GroupNavigation.Items.Clear();
         PinnedHeader.Visibility = Visibility.Collapsed;
+        PinnedColumns.Visibility = Visibility.Collapsed;
+        PinnedColumnPicture.Fill = null;
         if (_report == null) return;
         string term = Search.Text.Trim();
         var textStyle = new Style(typeof(TextBlock), (Style)FindResource("DataGridCellText"));
-        textStyle.Setters.Add(new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap));
-        textStyle.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.None));
+        textStyle.Setters.Add(new Setter(TextBlock.TextWrappingProperty, TextWrapping.NoWrap));
+        textStyle.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
         var labelStyle = new Style(typeof(TextBlock), textStyle);
         foreach (int priority in new[] { 0, 1 })
         {
@@ -192,19 +199,35 @@ public partial class SafetyView : UserControl
             {
                 IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false,
                 CanUserDeleteRows = false, HeadersVisibility = DataGridHeadersVisibility.Column,
-                MinHeight = 65, ItemsSource = rows,
+                MinHeight = 65, MinRowHeight = 28, ItemsSource = rows,
+                SelectionUnit = DataGridSelectionUnit.Cell,
                 Style = (Style)FindResource("ResultGrid")
             };
             ScrollViewer.SetVerticalScrollBarVisibility(grid, ScrollBarVisibility.Disabled);
+            grid.PreviewMouseDown += (_, e) =>
+            {
+                if (e.ChangedButton != MouseButton.Left || e.ClickCount != 2 || e.OriginalSource is not Visual source) return;
+                var cell = FindAncestorCell(source);
+                if (cell?.DataContext is not SafetyTableRow row || cell.Column is not DataGridTextColumn column) return;
+                e.Handled = ShowCellDetail((string)column.Header, row.Cells[grid.Columns.IndexOf(column)]);
+            };
+            grid.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Enter && grid.CurrentCell.Item is SafetyTableRow row &&
+                    grid.CurrentCell.Column is DataGridTextColumn column)
+                    e.Handled = ShowCellDetail((string)column.Header, row.Cells[grid.Columns.IndexOf(column)]);
+            };
+            var headerTemplate = (DataTemplate)FindResource("SafetyColumnHeader");
             for (int i = 0; i < table.Headers.Length; i++)
             {
                 bool isAssessment = i == 0 && table.HasAssessment;
                 grid.Columns.Add(new DataGridTextColumn
                 {
                     Header = table.Headers[i],
+                    HeaderTemplate = headerTemplate,
                     Binding = new Binding($"{nameof(SafetyTableRow.Cells)}[{i}]"),
-                    Width = isAssessment ? new DataGridLength(112) : new DataGridLength(1, DataGridLengthUnitType.Star),
-                    MinWidth = 78,
+                    Width = ColumnWidth(table.Headers[i]),
+                    MinWidth = 56,
                     ElementStyle = isAssessment ? labelStyle : textStyle
                 });
             }
@@ -229,21 +252,94 @@ public partial class SafetyView : UserControl
         ResultsScroll.ScrollToTop();
         CurrentTableTitle.Text = ((TextBlock)((Expander)Results.Children[0]).Header).Text;
         PinnedHeader.Visibility = Visibility.Visible;
-        _ = Dispatcher.InvokeAsync(UpdateCurrentTableTitle, DispatcherPriority.Loaded);
+        _ = Dispatcher.InvokeAsync(UpdatePinnedHeaders, DispatcherPriority.Loaded);
     }
 
-    private void UpdateCurrentTableTitle()
+    private static DataGridLength ColumnWidth(string header) => header switch
+    {
+        "Mức chú ý" => new(116),
+        "Thời điểm" or "Ngày tạo" or "Ngày sửa" => new(108),
+        "Mã tiến trình" or "Số tiến trình" or "Kích thước" => new(88),
+        "Nguồn" => new(112),
+        "Đường dẫn tệp chạy" or "Vị trí tệp" or "Lệnh mở chương trình" or "Nội dung lỗi"
+            => new(3, DataGridLengthUnitType.Star),
+        _ => new(1, DataGridLengthUnitType.Star)
+    };
+
+    private static DataGridCell? FindAncestorCell(Visual source)
+    {
+        for (DependencyObject? element = source; element is Visual; element = VisualTreeHelper.GetParent(element))
+            if (element is DataGridCell cell) return cell;
+        return null;
+    }
+
+    private bool ShowCellDetail(string heading, string value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        var content = new TextBox
+        {
+            Text = value, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8)
+        };
+        AutomationProperties.SetName(content, heading);
+        var close = new Button
+        {
+            Content = "Đóng", IsCancel = true, MinWidth = 84, HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 10, 0, 0), Style = (Style)FindResource("SecondaryButton")
+        };
+        var layout = new DockPanel { Margin = new Thickness(16) };
+        DockPanel.SetDock(close, Dock.Bottom);
+        layout.Children.Add(close);
+        layout.Children.Add(content);
+        var dialog = new Window
+        {
+            Owner = Window.GetWindow(this), Title = heading, Width = 680, Height = 360,
+            MinWidth = 320, MinHeight = 180, ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = layout
+        };
+        dialog.SetResourceReference(BackgroundProperty, "CardBg");
+        dialog.Loaded += (_, _) => content.Focus();
+        dialog.ShowDialog();
+        return true;
+    }
+
+    private void UpdatePinnedHeaders()
     {
         if (PinnedHeader.Visibility != Visibility.Visible || !Results.IsArrangeValid) return;
 
-        // Keep the section at the top of the viewport visible while its rows scroll.
         foreach (var group in Results.Children.OfType<Expander>())
         {
-            double bottom = group.TranslatePoint(new Point(0, group.ActualHeight), Results).Y;
-            if (bottom <= ResultsScroll.VerticalOffset) continue;
+            double bottom = group.TranslatePoint(new Point(0, group.ActualHeight), ResultsScroll).Y;
+            if (bottom <= 0) continue;
             CurrentTableTitle.Text = ((TextBlock)group.Header).Text;
+
+            if (group.IsExpanded && group.Content is DataGrid grid &&
+                grid.Template?.FindName("DG_ScrollViewer", grid) is ScrollViewer inner &&
+                inner.Template?.FindName("PART_ColumnHeadersPresenter", inner) is DataGridColumnHeadersPresenter header)
+            {
+                Point position = header.TranslatePoint(new Point(), ResultsScroll);
+                if (position.Y < 0 && header.ActualHeight > 0)
+                {
+                    // Mirror the real header so resized, reordered and horizontally scrolled columns stay aligned.
+                    if (PinnedColumnPicture.Fill is not VisualBrush brush || brush.Visual != header)
+                    {
+                        PinnedColumnPicture.Fill = new VisualBrush(header);
+                        AutomationProperties.SetName(PinnedColumnPicture, string.Join(", ",
+                            grid.Columns.OrderBy(column => column.DisplayIndex).Select(column => column.Header)));
+                    }
+                    Canvas.SetLeft(PinnedColumnPicture, position.X);
+                    Canvas.SetTop(PinnedColumnPicture, Math.Min(0, bottom - header.ActualHeight));
+                    PinnedColumnPicture.Width = header.ActualWidth;
+                    PinnedColumnPicture.Height = header.ActualHeight;
+                    PinnedColumns.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
             break;
         }
+
+        PinnedColumns.Visibility = Visibility.Collapsed;
+        PinnedColumnPicture.Fill = null;
     }
 
     private async Task ExportAsync()

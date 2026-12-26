@@ -309,7 +309,8 @@ jobs:
           3. Lưu ý: lịch xóa USB khi đăng nhập chỉ dùng được với bản cài trong ``C:\Program Files\PMshield``
 
           ### Thay đổi
-          - Thêm Kiểm tra an toàn máy: chỉ các bảng có đánh giá mới hiện Mức chú ý. Bảng cuộn bằng con lăn và giữ tiêu đề bảng đang xem; thông tin máy nằm ở Trang chủ.
+          - Kiểm tra an toàn máy hiển thị đường dẫn tệp chạy khi Windows cung cấp. Bấm đúp vào ô để đọc và sao chép nội dung đầy đủ.
+          - Giữ tên cột khi cuộn qua bảng dài và dành thêm chỗ cho nội dung ở bảng Lỗi ứng dụng.
 
           ### Kiểm tra toàn vẹn
           So sánh SHA256 của từng tệp với nội dung trong tệp ``.sha256`` tương ứng

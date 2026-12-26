@@ -11,8 +11,9 @@ internal sealed record SafetyTable(string Title, bool HasAssessment, string[] He
             string title = section.Title;
             string[] fields = title switch
             {
-                "Ứng dụng đang dùng mạng" => ["Ứng dụng", "Kết nối", "Địa chỉ kết nối", "Mã tiến trình"],
-                "Ứng dụng đang chạy" => ["Ứng dụng", "Số tiến trình"],
+                "Ứng dụng đang dùng mạng" => ["Ứng dụng", "Kết nối", "Địa chỉ kết nối", "Mã tiến trình", "Đường dẫn tệp chạy"],
+                "Ứng dụng đang chạy" => ["Ứng dụng", "Số tiến trình", "Đường dẫn tệp chạy"],
+                "Lỗi ứng dụng" => ["Thời điểm", "Nguồn", "Nội dung lỗi"],
                 "Ứng dụng chạy từ thư mục tạm" => ["Ứng dụng", "Vị trí tệp", "Mã tiến trình"],
                 "Chương trình mở khi đăng nhập" => ["Tên chương trình", "Lệnh mở chương trình"],
                 "Cảnh báo do Microsoft Defender ghi nhận" => ["Tên phát hiện", "Thời điểm", "Tệp liên quan"],
@@ -30,7 +31,7 @@ internal sealed record SafetyTable(string Title, bool HasAssessment, string[] He
             };
             bool assessment = SafetyFinding.HasAssessment(title);
             var visibleFields = Enumerable.Range(0, fields.Length).Where(i => showTechnical ||
-                fields[i] is not ("Mã tiến trình" or "Địa chỉ kết nối" or "Lệnh mở chương trình" or "Mã kiểm tra tệp" or "Đơn vị ký")).ToArray();
+                fields[i] is not ("Mã tiến trình" or "Địa chỉ kết nối" or "Mã kiểm tra tệp" or "Đơn vị ký")).ToArray();
             var headers = visibleFields.Select(i => fields[i]).ToList();
             if (assessment) headers.Insert(0, "Mức chú ý");
 
@@ -46,6 +47,13 @@ internal sealed record SafetyTable(string Title, bool HasAssessment, string[] He
                 int pid = Array.IndexOf(fields, "Mã tiến trình");
                 if (pid >= 0 && pid < parts.Length && parts[pid].StartsWith("PID ", StringComparison.Ordinal))
                     parts[pid] = parts[pid][4..];
+
+                int path = Array.IndexOf(fields, "Đường dẫn tệp chạy");
+                if (path >= 0 && detail.Length > 0)
+                {
+                    Array.Resize(ref parts, fields.Length);
+                    if (string.IsNullOrEmpty(parts[path])) parts[path] = "Không có dữ liệu đường dẫn";
+                }
 
                 var cells = visibleFields.Select(i => parts.ElementAtOrDefault(i) ?? "").ToList();
                 if (assessment) cells.Insert(0, f.Label);

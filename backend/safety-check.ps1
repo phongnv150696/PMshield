@@ -29,8 +29,16 @@ Inspect 'Tài khoản trên máy' {
     "Đang sử dụng: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"
     Get-LocalUser | ForEach-Object { if ($_.Enabled) { "$($_.Name) · Đang bật" } else { "$($_.Name) · Đã tắt" } }
 }
+function Read-ProcessPath($process) {
+    try { $process.Path } catch { }
+}
 Inspect 'Ứng dụng đang chạy' {
-    Get-Process | Group-Object ProcessName | Sort-Object Name | ForEach-Object { "$($_.Name) · $($_.Count) tiến trình" }
+    Get-Process | ForEach-Object {
+        [pscustomobject]@{ Name = $_.ProcessName; Path = (Read-ProcessPath $_) }
+    } | Group-Object Name, Path | Sort-Object Name | ForEach-Object {
+        $process = $_.Group[0]
+        "$($process.Name) · $($_.Count) tiến trình · $($process.Path)"
+    }
 }
 Inspect 'Ứng dụng chạy từ thư mục tạm' {
     $roots = @($env:TEMP, "$env:windir\Temp") | ForEach-Object { [IO.Path]::GetFullPath($_).TrimEnd('\') + '\' }
@@ -60,8 +68,10 @@ Inspect 'Cảnh báo do Microsoft Defender ghi nhận' {
     } catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw } }
 }
 Inspect 'Ứng dụng đang dùng mạng' {
-    $names = @{}
-    Get-Process | ForEach-Object { $names[[int]$_.Id] = $_.ProcessName }
+    $processes = @{}
+    Get-Process | ForEach-Object {
+        $processes[[int]$_.Id] = [pscustomobject]@{ Name = $_.ProcessName; Path = (Read-ProcessPath $_) }
+    }
     try { $connections = @(Get-NetTCPConnection) }
     catch {
         $lines = & "$env:windir\System32\netstat.exe" -ano -p tcp
@@ -69,18 +79,20 @@ Inspect 'Ứng dụng đang dùng mạng' {
         foreach ($line in $lines) {
             if ($line -notmatch '^\s*TCP\s+(\S+)\s+(\S+)\s+(\S+)\s+(\d+)\s*$') { continue }
             $local, $remote, $state, $owner = $Matches[1], $Matches[2], $Matches[3], $Matches[4]
-            $name = $names[[int]$owner]
+            $process = $processes[[int]$owner]
+            $name = $process.Name
             if (!$name) { $name = 'Windows chưa xác định được tên' }
             $label = switch ($state) { 'ESTABLISHED' { 'Đang kết nối' } 'LISTENING' { 'Đang chờ kết nối' } default { $state } }
-            "$name · $label · $local → $remote · PID $owner"
+            "$name · $label · $local → $remote · PID $owner · $($process.Path)"
         }
         return
     }
     $connections | Where-Object State -in 'Established','Listen' | ForEach-Object {
-        $name = $names[[int]$_.OwningProcess]
+        $process = $processes[[int]$_.OwningProcess]
+        $name = $process.Name
         if (!$name) { $name = 'Windows chưa xác định được tên' }
-        if ($_.State -eq 'Listen') { "$name · Đang chờ kết nối · $($_.LocalAddress):$($_.LocalPort) · PID $($_.OwningProcess)" }
-        else { "$name · Đang kết nối · $($_.LocalAddress):$($_.LocalPort) → $($_.RemoteAddress):$($_.RemotePort) · PID $($_.OwningProcess)" }
+        if ($_.State -eq 'Listen') { "$name · Đang chờ kết nối · $($_.LocalAddress):$($_.LocalPort) · PID $($_.OwningProcess) · $($process.Path)" }
+        else { "$name · Đang kết nối · $($_.LocalAddress):$($_.LocalPort) → $($_.RemoteAddress):$($_.RemotePort) · PID $($_.OwningProcess) · $($process.Path)" }
     }
 }
 Inspect 'Tường lửa của mạng đang dùng' {
